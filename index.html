@@ -42,13 +42,6 @@
     <div class="err" id="gateMsg"></div>
   </div>
 </div>
-<div id="notifGate" style="display:none;position:fixed;top:0;left:0;right:0;z-index:60;background:#fef2f2;border-bottom:2px solid #dc2626;padding:10px 14px;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 2px 8px rgba(0,0,0,.15)">
-  <div style="flex:1;min-width:200px;font-size:14px;line-height:1.6;color:#991b1b">
-    <b>يجب تفعيل الإشعارات</b> لتصلك تنبيهات الصيانة. اضغط الزر ثم اختر "سماح" في نافذة المتصفح. على الآيفون أضف التطبيق إلى الشاشة الرئيسية أولاً.
-    <div class="err" id="notifMsg"></div>
-  </div>
-  <button class="btn" style="background:#dc2626;border-color:#dc2626;color:#fff" data-act="enableNotif">يجب تفعيل الإشعارات</button>
-</div>
 <div id="mgate" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);align-items:center;justify-content:center;z-index:45;padding:16px">
   <div class="card" style="max-width:420px;width:100%;max-height:90vh;overflow:auto">
     <h2>عدادات بداية الشهر</h2>
@@ -63,7 +56,7 @@
   <div id="alerts"></div>
 
   <section class="panel active" id="panel-board">
-    <div id="notifToggleWrap" style="display:none;margin:0 0 10px;text-align:left"><button class="btn light sm" id="notifToggle" data-act="notifToggle">تفعيل الإشعارات</button></div>
+    <div id="notifToggleWrap" style="display:none;margin:0 0 10px;text-align:left"><button class="btn light sm" id="notifToggle" data-act="notifToggle">يجب تفعيل الإشعارات</button><div class="err" id="notifMsg"></div></div>
     <div id="boardOut" data-live></div>
   </section>
 

@@ -780,12 +780,14 @@ async function checkPushOK() {
   renderNotifGate();
 }
 function renderNotifGate() {
-  const g = $('notifGate');
-  if (!g) return;
-  g.style.display = (currentName() && !pushOK) ? 'flex' : 'none';
   const wrap = $('notifToggleWrap'), t = $('notifToggle');
   if (wrap) wrap.style.display = currentName() ? '' : 'none';
-  if (t) t.textContent = pushOK ? 'إيقاف الإشعارات' : 'تفعيل الإشعارات';
+  if (!t) return;
+  // Off: a red button asks for it. On: a normal button turns it off. The app stays usable either way.
+  t.textContent = pushOK ? 'إيقاف الإشعارات' : 'يجب تفعيل الإشعارات';
+  t.style.background = pushOK ? '' : '#dc2626';
+  t.style.borderColor = pushOK ? '' : '#dc2626';
+  t.style.color = pushOK ? '' : '#fff';
 }
 
 function renderAll() {
