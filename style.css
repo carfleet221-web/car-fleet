@@ -44,6 +44,7 @@ th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;vert
 th{background:#f6f7f9;color:var(--muted);font-weight:600;font-size:13px;white-space:nowrap}
 td{white-space:nowrap}
 td.wrap{white-space:normal;min-width:120px}
+.sb-tbl th,.sb-tbl td{font-size:12px;padding:4px 6px}
 tr.cur td{background:var(--cur)}
 .num{font-variant-numeric:tabular-nums}
 .car-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}

@@ -351,10 +351,10 @@ function renderSb() {
     html += '<div class="card muted">لم تُضف المناوبات بعد. الصق الجدول في الأعلى أو أضف يدوياً.</div>';
   } else {
     html += '<div class="row" style="margin-bottom:8px"><button class="btn light sm" data-act="clearRoster">حذف كل الأشخاص من المناوبة</button></div>';
-    html += '<div class="tbl"><table><thead><tr><th>التاريخ</th><th>الموظف</th><th>الحالة</th><th>السيارة</th><th></th></tr></thead><tbody>';
+    html += '<div class="tbl sb-tbl"><table><thead><tr><th>التاريخ</th><th>الموظف</th><th>الحالة</th><th>السيارة</th><th></th></tr></thead><tbody>';
     rows.forEach(r => {
       const c = carById(r.carId);
-      html += `<tr class="${r.date === t ? 'cur' : ''}"><td>${esc(fmtDate(parseISO(r.date)))}</td><td class="wrap">${pn(r.person)}</td><td>${rosterKind(r)}</td><td>${esc(c ? c.name : 'غير محددة')}</td><td><button class="btn light sm" data-act="delRoster" data-id="${esc(r.id)}">حذف</button></td></tr>`;
+      html += `<tr class="${r.date === t ? 'cur' : ''}"><td>${esc(fmtDate(parseISO(r.date)))}</td><td class="wrap">${pn(r.person, shortName(r.person))}</td><td>${rosterKind(r)}</td><td>${esc(c ? c.name : 'غير محددة')}</td><td><button class="btn light sm" data-act="delRoster" data-id="${esc(r.id)}">حذف</button></td></tr>`;
     });
     html += '</tbody></table></div>';
   }
