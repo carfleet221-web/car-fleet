@@ -100,6 +100,13 @@ function notifyOnce(items) {
 }
 
 // The group that uses a car this month (PM rotation, or the standby team), and who holds it now.
+function groupArrNow(car) {
+  if (car.type !== 'PM') return (S.sbGroups || {})[car.id] || [];
+  const pm = buildPm(), now = new Date();
+  const row = pm.rows.find(r => r.d.getFullYear() === now.getFullYear() && r.d.getMonth() === now.getMonth());
+  const cell = row && row.cells.find(x => x.car.id === car.id);
+  return cell && cell.group >= 0 && pm.groups[cell.group] ? pm.groups[cell.group] : [];
+}
 function groupNow(car) {
   if (car.type !== 'PM') { const g = (S.sbGroups || {})[car.id] || []; return g.length ? glabel(g) : 'بدون فريق احتياط'; }
   const pm = buildPm(), now = new Date();
@@ -638,6 +645,12 @@ function carBlock(car, mine) {
     ? `<div class="holder-line">المستلم: <b>${open.person.split(/\s*[+&]\s*/).map(x => pn(x, shortName(x))).join(' + ')}</b></div>`
     + (open.pending ? `<div class="cc-line" style="color:#b45309">بانتظار تأكيد ${esc(shortName(open.pending.to))}</div>` : '')
     : '<div class="muted">غير مستلمة حالياً</div>';
+  // Today's Packup people from this car's group (roster names are matched by first name).
+  const grpNames = groupArrNow(car).map(n => shortName(n));
+  const packRows = (S.roster || []).filter(r => r.date === todayISO() && r.kind === 'packup' && grpNames.includes(shortName(r.person)));
+  const packLine = packRows.length
+    ? `<div class="cc-line">${packRows.map(r => '<span style="color:#c2410c;font-weight:700">Packup</span>: ' + pn(r.person, shortName(r.person))).join('، ')}</div>`
+    : '';
   const photo = car.photo
     ? `<img src="${esc(car.photo)}" alt="">`
     : `<span class="cc-noimg">بدون صورة</span>`;
@@ -669,7 +682,7 @@ function carBlock(car, mine) {
       <div class="cc-bar"><i style="width:${Math.min(100, Math.max(0, L.pct)).toFixed(0)}%;background:${L.color}"></i></div>
       <div class="cc-line muted">${left}</div>
     </div>
-    <div class="gr-info">${dutyLine}${holder}${reading}</div>
+    <div class="gr-info">${dutyLine}${holder}${packLine}${reading}</div>
     <div class="gr-act">${act}</div>
     ${kmForm ? `<div class="gr-form">${kmForm}</div>` : ''}`;
 }
