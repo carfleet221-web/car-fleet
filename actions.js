@@ -55,12 +55,12 @@ function handlePhoto(input) {
     const img = new Image();
     img.onload = () => {
       // Larger than before (was 240 px) so the car photo stays clear on phones.
-      const scale = Math.min(1, 900 / Math.max(img.width, img.height));
+      const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
       const c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(img.width * scale));
       c.height = Math.max(1, Math.round(img.height * scale));
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      car.photo = c.toDataURL('image/jpeg', 0.85);
+      car.photo = c.toDataURL("image/jpeg", 0.92);
       msg('fleetMsg', 'حُفظت صورة ' + car.name, true);
       commit();
     };
