@@ -535,12 +535,28 @@ function kmOnlyPanel(car) {
   </div>`;
 }
 
+// The receiver's panel while a handover waits for him: he types his own odometer and confirms.
+function handoverConfirmPanel(car, open) {
+  const id = esc(car.id);
+  return `<div style="width:100%;border-top:1px solid var(--line);margin-top:8px;padding-top:10px;text-align:right">
+    <div><b>تسليم من ${esc(open.person)}</b> بعداد ${fmtNum(open.pending.km)} كم</div>
+    <div class="row" style="align-items:flex-end">
+      <label class="f"><span>عداد الاستلام الآن (كم)</span><input type="number" min="0" inputmode="numeric" id="bk-${id}" style="width:150px"></label>
+      <div class="shrink"><button class="btn" data-act="hoConfirm" data-car="${id}">تأكيد الاستلام</button></div>
+    </div>
+    <div class="err" id="bkErr-${id}"></div>
+  </div>`;
+}
+
 // The panel that opens on a car: the odometer, a maintenance or repair with its reason, and the handover.
 function carPanel(car, open) {
   const id = esc(car.id);
   const holding = !!open && holdsCar(open);
   const names = holding ? handoverNames(car, open) : [];
-  const handover = !holding
+  const pendingNow = holding && open.pending;
+  const handover = pendingNow
+    ? `<div class="muted">بانتظار تأكيد <b>${esc(open.pending.to)}</b> لاستلام السيارة بعداد ${fmtNum(open.pending.km)} كم</div><button class="btn light" data-act="hoCancel" data-car="${id}">إلغاء التسليم</button>`
+    : !holding
     ? (open ? `<div class="muted">المستلمة حالياً: ${esc(open.person)}</div>` + (car.type === 'PM' ? `<button class="btn" data-act="recvFrom" data-car="${id}">استلام السيارة من ${esc(open.person)}</button>` : '') : `<button class="btn" data-act="recv" data-car="${id}">استلام السيارة</button>`)
     : (names.length
       ? names.map(n => `<button class="btn light" data-act="hoTo" data-car="${id}" data-name="${esc(n)}">${nameTag(n)}</button>`).join(' ')
@@ -557,7 +573,7 @@ function carPanel(car, open) {
       <div class="shrink"><button class="btn light" data-act="maintSave" data-car="${id}">تسجيل</button></div>
     </div>
     <div style="margin-top:12px"><b>تسليم السيارة</b></div>
-    <div style="margin-top:6px">${handover}</div>${holding ? `<div class="row" style="align-items:flex-end;margin-top:8px"><label class="f"><span>تسليم إلى أي موظف (اكتب الاسم أو اختره)</span><input id="hoName-${id}" list="personList" autocomplete="off"></label><div class="shrink"><button class="btn light" data-act="hoAny" data-car="${id}">تسليم</button></div></div>` : ''}
+    <div style="margin-top:6px">${handover}</div>${holding && !pendingNow ? `<div class="row" style="align-items:flex-end;margin-top:8px"><label class="f"><span>تسليم إلى أي موظف (اكتب الاسم أو اختره)</span><input id="hoName-${id}" list="personList" autocomplete="off"></label><div class="shrink"><button class="btn light" data-act="hoAny" data-car="${id}">تسليم</button></div></div>` : ''}
     <div class="err" id="bkErr-${id}"></div>
   </div>`;
 }
@@ -583,6 +599,7 @@ function carBlock(car, mine) {
   const open = S.logs.find(l => l.carId === car.id && !l.retAt);
   const holder = open
     ? `<div class="holder-line">المستلم: <b>${open.person.split(/\s*[+&]\s*/).map(x => esc(shortName(x))).join(' + ')}</b></div>`
+    + (open.pending ? `<div class="cc-line" style="color:#b45309">بانتظار تأكيد ${esc(shortName(open.pending.to))}</div>` : '')
     : '<div class="muted">غير مستلمة حالياً</div>';
   const photo = car.photo
     ? `<img src="${esc(car.photo)}" alt="">`
@@ -590,7 +607,8 @@ function carBlock(car, mine) {
   const reading = monthReadingDone(car)
     ? `<div class="cc-line muted">عداد هذا الشهر: <span class="num">${fmtNum(car.km)}</span> كم</div>`
     : '<div class="cc-line" style="color:#c62828;font-weight:bold">لم يُكتب عداد هذا الشهر</div>';
-  const kmForm = kmOpenCar !== car.id ? '' : (mine ? carPanel(car, open) : kmOnlyPanel(car));
+  const toConfirm = !!open && !!open.pending && open.pending.to === currentName();
+  const kmForm = toConfirm ? handoverConfirmPanel(car, open) : (kmOpenCar !== car.id ? '' : (mine ? carPanel(car, open) : kmOnlyPanel(car)));
   let dutyLine = '';
   if (car.type !== 'PM') {
     const duty = dutyFor(car, todayISO()), grp = (S.sbGroups || {})[car.id] || [];

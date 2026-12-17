@@ -275,20 +275,48 @@ function saveMaint(carId) {
 // The staff list itself, so a car can be handed to any employee by name.
 const staffNameList = () => S.namesText.split('\n').map(x => x.trim()).filter(Boolean);
 
+// Handing over: the giver writes the odometer and names the receiver. The car moves only when the receiver confirms.
+const HANDOVER_TOL = 100;  // km allowed between the giver's reading and the receiver's reading
 function handoverCar(carId, to) {
   const car = carById(carId); if (!car) return;
   const open = S.logs.find(l => l.carId === carId && !l.retAt);
   if (!open || !holdsCar(open)) return msg('bkErr-' + carId, 'السيارة ليست مستلمة منك الآن', false);
+  if (open.pending) return msg('bkErr-' + carId, 'التسليم بانتظار تأكيد ' + open.pending.to, false);
   if (!to || to === currentName() || !staffNameList().includes(to)) return msg('bkErr-' + carId, 'اختر اسماً من قائمة الموظفين', false);
   const k = panelKm(car);
   if (k.err) return msg('bkErr-' + carId, k.err, false);
   if (k.km < (+open.recvKm || 0)) return msg('bkErr-' + carId, 'عداد التسليم أقل من عداد الاستلام (' + fmtNum(open.recvKm) + ' كم)', false);
   if (k.km > (+car.km || 0)) setKm(car, k.km, 'من اللوحة');
-  const at = nowLocal();
-  open.retAt = at; open.retKm = k.km; open.retBy = currentEmp();
-  S.logs.push({ id: uid(), carId, person: to, recvAt: at, recvKm: k.km, retAt: null, retKm: null, byEmp: currentEmp() });
+  open.pending = { to, km: k.km, at: nowLocal(), by: currentEmp() };
   kmOpenCar = null;
-  boardNote = car.name + ' سُلّمت إلى ' + to;
+  boardNote = car.name + ' بانتظار تأكيد ' + to;
+  commit();
+}
+
+// The receiver confirms with his own odometer reading. A difference above HANDOVER_TOL blocks the confirmation.
+function confirmHandover(carId) {
+  const car = carById(carId); if (!car) return;
+  const me = currentName();
+  const open = S.logs.find(l => l.carId === carId && !l.retAt);
+  if (!me || !open || !open.pending || open.pending.to !== me) return msg('bkErr-' + carId, 'لا يوجد تسليم بانتظار تأكيدك', false);
+  const el = $('bk-' + carId), raw = el ? el.value : '', km = Number(normDigits(raw));
+  if (raw === '' || !isFinite(km) || km < 0) return msg('bkErr-' + carId, 'اكتب عداد الاستلام بالكيلومتر', false);
+  const diff = Math.abs(km - open.pending.km);
+  if (diff > HANDOVER_TOL) return msg('bkErr-' + carId, 'الفرق بين العدادين ' + fmtNum(diff) + ' كم، وهو أكبر من ' + HANDOVER_TOL + ' كم. راجع العداد مع ' + open.person, false);
+  const at = nowLocal();
+  open.retAt = at; open.retKm = open.pending.km; open.retBy = open.pending.by; open.pending = null;
+  S.logs.push({ id: uid(), carId, person: me, recvAt: at, recvKm: km, retAt: null, retKm: null, byEmp: currentEmp() });
+  if (km > (+car.km || 0)) setKm(car, km, 'استلام');
+  kmOpenCar = null;
+  boardNote = 'استلمت ' + car.name + ' من ' + open.person;
+  commit();
+}
+
+// The giver cancels a handover that nobody has confirmed yet.
+function cancelHandover(carId) {
+  const open = S.logs.find(l => l.carId === carId && !l.retAt);
+  if (!open || !open.pending || !holdsCar(open)) return;
+  open.pending = null;
   commit();
 }
 
@@ -712,6 +740,8 @@ document.addEventListener('click', e => {
     case 'kmSave': saveBoardKm(b.dataset.car); break;
     case 'maintSave': saveMaint(b.dataset.car); break;
     case 'hoTo': handoverCar(b.dataset.car, b.dataset.name); break;
+    case 'hoConfirm': confirmHandover(b.dataset.car); break;
+    case 'hoCancel': cancelHandover(b.dataset.car); break;
     case 'hoAny': { const el = $('hoName-' + b.dataset.car); handoverCar(b.dataset.car, el ? el.value.trim() : ''); break; }
     case 'recvFrom': receiveFrom(b.dataset.car); break;
     case 'recv': receiveCar(b.dataset.car); break;
