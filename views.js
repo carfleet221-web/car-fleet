@@ -324,12 +324,17 @@ function monthBoardHtml() {
     const date = ym + '-' + String(d).padStart(2, '0');
     const cells = cars.map(c => {
       const r = dutyFor(c, date);
-      return r ? `<td>${pn(r.person, shortName(r.person))} (${rosterKind(r)})</td>` : '<td class="muted">—</td>';
+      return r && r.kind !== 'packup' ? `<td>${pn(r.person, shortName(r.person))} (${rosterKind(r)})</td>` : '<td class="muted">—</td>';
     }).join('');
-    body += `<tr class="${date === todayISO() ? 'cur' : ''}"><td>${d} / ${m}</td>${cells}</tr>`;
+    // Packup people of the day: every roster row marked P for this date.
+    const packs = (S.roster || []).filter(r => r.date === date && r.kind === 'packup');
+    const packCell = packs.length
+      ? `<td>${packs.map(r => pn(r.person, shortName(r.person)) + ' (' + rosterKind(r) + ')').join('، ')}</td>`
+      : '<td class="muted">—</td>';
+    body += `<tr class="${date === todayISO() ? 'cur' : ''}"><td>${d} / ${m}</td>${cells}${packCell}</tr>`;
   }
   return '<div class="card"><h2>جدول المناوبة لهذا الشهر</h2><div class="tbl"><table><thead><tr><th>اليوم</th>' +
-    cars.map(c => `<th>${esc(c.name)}</th>`).join('') + '</tr></thead><tbody>' + body + '</tbody></table></div></div>';
+    cars.map(c => `<th>${esc(c.name)}</th>`).join('') + '<th>Packup</th></tr></thead><tbody>' + body + '</tbody></table></div></div>';
 }
 
 function renderSb() {
