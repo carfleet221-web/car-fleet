@@ -8,6 +8,10 @@ let S = null, dbDoc = null, lastJson = '', hasLocal = false, pending = false, ar
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Each person keeps the same text colour everywhere their name appears.
+const PERSON_COLORS = ['#1d4ed8', '#b91c1c', '#15803d', '#a16207', '#7c3aed', '#0e7490', '#be185d', '#c2410c', '#4d7c0f', '#4338ca', '#0f766e', '#9333ea'];
+const personColor = n => { let h = 0; for (const ch of String(n || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return PERSON_COLORS[h % PERSON_COLORS.length]; };
+const pn = (name, text) => `<span class="pname" style="color:${personColor(name)};font-weight:600">${esc(text == null ? name : text)}</span>`;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const normDigits = s => String(s == null ? '' : s).replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632));
 const fmtNum = n => Number(n || 0).toLocaleString('ar');

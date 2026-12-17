@@ -2,8 +2,8 @@
 
 // The person's Autin ID is shown after the name in team and group lists.
 const autinOf = n => (S.autinIds || {})[n] || '';
-const nameTag = n => esc(n) + (autinOf(n) ? ' <span class="muted">(' + esc(autinOf(n)) + ')</span>' : '');
-const groupTag = g => g.map(n => autinOf(n) ? esc(autinOf(n)) : nameTag(n)).join(' + ');
+const nameTag = n => pn(n) + (autinOf(n) ? ' <span class="muted">(' + esc(autinOf(n)) + ')</span>' : '');
+const groupTag = g => g.map(n => autinOf(n) ? pn(n, autinOf(n)) : nameTag(n)).join(' + ');
 
 function msg(id, text, ok) {
   const el = $(id); if (!el) return;
@@ -605,7 +605,7 @@ function carBlock(car, mine) {
   const left = L.left >= 0 ? 'المتبقي ' + fmtNum(L.left) + ' كم' : 'تجاوزت الفترة بـ ' + fmtNum(-L.left) + ' كم';
   const open = S.logs.find(l => l.carId === car.id && !l.retAt);
   const holder = open
-    ? `<div class="holder-line">المستلم: <b>${open.person.split(/\s*[+&]\s*/).map(x => esc(shortName(x))).join(' + ')}</b></div>`
+    ? `<div class="holder-line">المستلم: <b>${open.person.split(/\s*[+&]\s*/).map(x => pn(x, shortName(x))).join(' + ')}</b></div>`
     + (open.pending ? `<div class="cc-line" style="color:#b45309">بانتظار تأكيد ${esc(shortName(open.pending.to))}</div>` : '')
     : '<div class="muted">غير مستلمة حالياً</div>';
   const photo = car.photo
@@ -622,7 +622,7 @@ function carBlock(car, mine) {
   let dutyLine = '';
   if (car.type !== 'PM') {
     const duty = dutyFor(car, todayISO()), grp = (S.sbGroups || {})[car.id] || [];
-    dutyLine = `<div class="duty-line">المناوب اليوم: <b>${duty ? esc(shortName(duty.person)) : 'غير مسند'}</b></div>` +
+    dutyLine = `<div class="duty-line">المناوب اليوم: <b>${duty ? pn(duty.person, shortName(duty.person)) : 'غير مسند'}</b></div>` +
       `<div class="cc-line muted">الفريق: ${grp.length} أفراد</div>`;
   }
   const dis = 'disabled style="opacity:.45"';
