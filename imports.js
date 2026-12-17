@@ -161,6 +161,67 @@ function importStaff() {
   finish('staffImportMsg', `استُورد ${groups.length} مجموعة و${names.length} موظفاً`, true);
 }
 
+// Standby roster from an Excel grid: names in rows, days in columns, "S" = standby day.
+const rosterNameTokens = s => String(s || '').toLowerCase().replace(/[-_]/g, ' ').replace(/[^a-z\u0600-\u06FF ]/g, ' ')
+  .split(/\s+/).filter(x => x.length > 1 && x !== 'al' && x !== 'ال');
+function matchStaffName(raw, appNames) {
+  const t = rosterNameTokens(raw);
+  let best = null, score = 0;
+  appNames.forEach(n => {
+    const a = rosterNameTokens(n);
+    const common = t.filter(x => a.some(y => y === x || (x.length > 3 && y.length > 3 && x.slice(0, 4) === y.slice(0, 4)))).length;
+    if (common > score) { score = common; best = n; }
+  });
+  return score >= 2 ? best : null;
+}
+function importRosterExcel() {
+  const f = $('sbExcel').files && $('sbExcel').files[0];
+  if (!f) return msg('sbImportMsg', 'اختر ملف Excel أولاً', false);
+  const ym = ($('sbExcelMonth').value || '').match(/^(\d{4})-(\d{2})$/);
+  if (!ym) return msg('sbImportMsg', 'اختر الشهر', false);
+  const reader = new FileReader();
+  reader.onerror = () => msg('sbImportMsg', 'تعذّر قراءة الملف', false);
+  reader.onload = () => {
+    try {
+      const wb = XLSX.read(reader.result, { type: 'array' });
+      const grid = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+      const isDay = v => v !== '' && Number.isInteger(+v) && +v >= 1 && +v <= 31;
+      // The day header row is the row with the most day numbers.
+      let hdr = -1, best = 0;
+      grid.forEach((r, i) => { const n = r.filter(isDay).length; if (n > best) { best = n; hdr = i; } });
+      if (hdr < 0 || best < 5) return msg('sbImportMsg', 'لم أجد صف أرقام الأيام في الملف', false);
+      const dayCol = {};
+      grid[hdr].forEach((v, c) => { if (isDay(v)) dayCol[c] = +v; });
+      const appNames = S.namesText.split('\n').map(x => x.trim()).filter(Boolean);
+      const carId = $('sbExcelCar').value, sbs = sbCars();
+      const out = [], unmatched = [];
+      grid.forEach((r, i) => {
+        if (i <= hdr) return;
+        const raw = String(r[0] || '').trim();
+        if (!raw) return;
+        const marks = Object.keys(dayCol).filter(c => String(r[c]).trim().toUpperCase() === 'S');
+        if (!marks.length) return;
+        const person = matchStaffName(raw, appNames);
+        if (!person) { unmatched.push(raw); return; }
+        marks.forEach(c => {
+          const date = ym[1] + '-' + ym[2] + '-' + String(dayCol[c]).padStart(2, '0');
+          let cid = carId;
+          if (!cid) { const own = sbs.filter(s => ((S.sbGroups || {})[s.id] || []).includes(person)); if (own.length === 1) cid = own[0].id; }
+          out.push({ id: uid(), date, person, carId: cid });
+        });
+      });
+      if (!out.length) return msg('sbImportMsg', 'لم أجد أي يوم مناوبة (S)' + (unmatched.length ? '. أسماء لم تُطابق: ' + unmatched.join('، ') : ''), false);
+      S.roster = $('sbReplace').checked ? out : S.roster.concat(out);
+      let text = 'استُورد ' + out.length + ' يوم مناوبة';
+      if (unmatched.length) text += '، ولم تُطابق أسماء: ' + unmatched.join('، ');
+      finish('sbImportMsg', text, !unmatched.length);
+    } catch (e) {
+      msg('sbImportMsg', 'تعذّر قراءة الملف: ' + e.message, false);
+    }
+  };
+  reader.readAsArrayBuffer(f);
+}
+
 // Standby roster: date, employee, standby car.
 function importRosterRows() {
   const rows = readTable($('sbPaste').value);

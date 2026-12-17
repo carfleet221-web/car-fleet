@@ -739,6 +739,7 @@ document.addEventListener('click', e => {
     case 'delLog': delLog(b.dataset.id); break;
     case 'sbAdd': addRoster(); break;
     case 'sbImport': importRosterRows(); break;
+    case 'sbImportExcel': importRosterExcel(); break;
     case 'carsImport': importCars(); break;
     case 'svcImport': importSvc(); break;
     case 'staffImport': importStaff(); break;

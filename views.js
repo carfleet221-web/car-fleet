@@ -57,6 +57,7 @@ function renderShells() {
     t: c.name + (c.type === 'PM' ? ' (PM)' : ' (Standby)') + (S.logs.some(l => l.carId === c.id && !l.retAt) ? ' - مستلمة حالياً' : '')
   })));
   fillSelect('sbCar', [{ v: '', t: 'غير محددة' }].concat(sbCars().map(c => ({ v: c.id, t: c.name }))));
+  fillSelect('sbExcelCar', [{ v: '', t: 'حسب مجموعة الشخص' }].concat(sbCars().map(c => ({ v: c.id, t: c.name }))));
   fillSelect('nCar', S.cars.map(c => ({ v: c.id, t: c.name })));
   fillSelect('lNType', [{ v: '', t: 'اختر نوع الملاحظة' }].concat(NOTE_TYPES.map(t => ({ v: t, t }))));
   const names = new Set();
