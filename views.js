@@ -330,8 +330,7 @@ function renderSb() {
   fillSelect('sbExcelCar', [{ v: '', t: 'حسب مجموعة الشخص' }].concat(sbCars().map(c => ({ v: c.id, t: c.name }))));
   let html = '<div class="card"><h2>من في المناوبة اليوم</h2><div class="grid">';
   sbCars().forEach(c => {
-    const r = dutyFor(c, t);
-    html += `<div class="stat"><span class="muted">${esc(c.name)}</span><b>${r ? esc(r.person) : 'غير مسند في الجدول'}</b></div>`;
+    html += `<div class="stat"><span class="muted">${esc(c.name)}</span><b>${holderText(holderOfSb(c))}</b></div>`;
   });
   html += '</div></div>';
   html += monthBoardHtml();
@@ -628,6 +627,17 @@ const shortName = n => String(n || '').trim().split(/\s+/)[0] || '';
 const shortGroup = g => g.map(shortName).join(' + ');
 
 // Who is on standby duty for a car on a day: a roster row for that car, or a row without a car for a person in its group.
+// The standby car stays with whoever received it until he hands it over.
+// Returns the holder and his status today (from the roster), or null when nobody holds it.
+function holderOfSb(car) {
+  const open = S.logs.find(l => l.carId === car.id && !l.retAt);
+  if (!open) return null;
+  const name = open.person.split(/\s*[+&]\s*/)[0].trim();
+  const row = (S.roster || []).find(r => r.date === todayISO() && shortName(r.person) === shortName(name) && (!r.carId || r.carId === car.id));
+  return { person: name, kind: row ? row.kind || 'standby' : null };
+}
+const holderText = h => h ? pn(h.person, shortName(h.person)) + (h.kind ? ' (' + rosterKind({ kind: h.kind }) + ')' : '') : 'فارغة';
+
 function dutyFor(car, date) {
   const grp = (S.sbGroups || {})[car.id] || [];
   const rs = (S.roster || []).filter(r => r.date === date && (r.carId === car.id || (!r.carId && grp.includes(r.person))));
@@ -668,8 +678,8 @@ function carBlock(car, mine) {
   const kmForm = toConfirm ? handoverConfirmPanel(car, open) : (canHo && hoOpenCar === car.id ? handoverPanel(car, open) : (kmOpenCar !== car.id ? '' : (mine ? carPanel(car, open) : kmOnlyPanel(car))));
   let dutyLine = '';
   if (car.type !== 'PM') {
-    const duty = dutyFor(car, todayISO()), grp = (S.sbGroups || {})[car.id] || [];
-    dutyLine = `<div class="duty-line">المناوب اليوم: <b>${duty ? pn(duty.person, shortName(duty.person)) + ' (' + rosterKind(duty) + ')' : 'غير مسند'}</b></div>` +
+    const grp = (S.sbGroups || {})[car.id] || [];
+    dutyLine = `<div class="duty-line">المناوب اليوم: <b>${holderText(holderOfSb(car))}</b></div>` +
       `<div class="cc-line muted">الفريق: ${grp.length} أفراد</div>`;
   }
   const dis = 'disabled style="opacity:.45"';
