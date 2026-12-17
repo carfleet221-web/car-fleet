@@ -307,11 +307,17 @@ function renderSb() {
     html += `<div class="stat"><span class="muted">${esc(c.name)}</span><b>${r ? esc(r.person) : 'غير مسند في الجدول'}</b></div>`;
   });
   html += '</div></div>';
+  if ((S.rosterFiles || []).length) {
+    html += '<div class="card"><h2>الملفات المستوردة</h2>' + S.rosterFiles.map(f =>
+      `<div class="row" style="justify-content:space-between;align-items:center;margin:4px 0"><span>${esc(f.name)} (${esc(f.count)} يوم)</span><button class="btn light sm" data-act="delRosterFile" data-key="${esc(f.key)}">حذف</button></div>`
+    ).join('') + '</div>';
+  }
   const rows = S.roster.slice().sort((a, b) =>
     String(a.date).localeCompare(String(b.date)) || String(a.person).localeCompare(String(b.person)));
   if (!rows.length) {
     html += '<div class="card muted">لم تُضف المناوبات بعد. الصق الجدول في الأعلى أو أضف يدوياً.</div>';
   } else {
+    html += '<div class="row" style="margin-bottom:8px"><button class="btn light sm" data-act="clearRoster">حذف كل الأشخاص من المناوبة</button></div>';
     html += '<div class="tbl"><table><thead><tr><th>التاريخ</th><th>الموظف</th><th>السيارة</th><th></th></tr></thead><tbody>';
     rows.forEach(r => {
       const c = carById(r.carId);

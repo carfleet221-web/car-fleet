@@ -183,6 +183,7 @@ function importRosterExcel() {
   if (!f) return msg('sbImportMsg', 'اختر ملف Excel أولاً', false);
   const ym = ($('sbExcelMonth').value || '').match(/^(\d{4})-(\d{2})$/);
   if (!ym) return msg('sbImportMsg', 'اختر الشهر', false);
+  const key = f.name + '|' + ym[1] + '-' + ym[2];
   const reader = new FileReader();
   reader.onerror = () => msg('sbImportMsg', 'تعذّر قراءة الملف', false);
   reader.onload = () => {
@@ -211,11 +212,14 @@ function importRosterExcel() {
           const date = ym[1] + '-' + ym[2] + '-' + String(dayCol[c]).padStart(2, '0');
           let cid = carId;
           if (!cid) { const own = sbs.filter(s => ((S.sbGroups || {})[s.id] || []).includes(person)); if (own.length === 1) cid = own[0].id; }
-          out.push({ id: uid(), date, person, carId: cid });
+          out.push({ id: uid(), date, person, carId: cid, src: key });
         });
       });
       if (!out.length) return msg('sbImportMsg', 'لم أجد أي يوم مناوبة (S)' + (unmatched.length ? '. أسماء لم تُطابق: ' + unmatched.join('، ') : ''), false);
-      S.roster = $('sbReplace').checked ? out : S.roster.concat(out);
+      const replaceAll = $('sbReplace').checked;
+      S.roster = (replaceAll ? [] : S.roster.filter(r => r.src !== key)).concat(out);
+      S.rosterFiles = (replaceAll ? [] : (S.rosterFiles || []).filter(x => x.key !== key))
+        .concat([{ key, name: f.name, month: ym[1] + '-' + ym[2], count: out.length }]);
       let text = 'استُورد ' + out.length + ' يوم مناوبة';
       if (unmatched.length) text += '، ولم تُطابق أسماء: ' + unmatched.join('، ');
       finish('sbImportMsg', text, !unmatched.length);
@@ -224,6 +228,19 @@ function importRosterExcel() {
     }
   };
   reader.readAsArrayBuffer(f);
+}
+
+// Remove one imported file and its rows.
+function delRosterFile(key) {
+  S.roster = S.roster.filter(r => r.src !== key);
+  S.rosterFiles = (S.rosterFiles || []).filter(x => x.key !== key);
+  finish('sbImportMsg', 'حُذف الملف ومناوباته', true);
+}
+// Remove every person from the standby roster.
+function clearRoster() {
+  S.roster = [];
+  S.rosterFiles = [];
+  finish('sbImportMsg', 'حُذف كل الأشخاص من المناوبة', true);
 }
 
 // Standby roster: date, employee, standby car.
