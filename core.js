@@ -142,6 +142,8 @@ const missingMonthCars = () => S.cars.filter(c => !monthReadingDone(c));
 // A car is ready for the month when its odometer, its next maintenance km, and its photo are all written.
 const monthGateDone = c => monthReadingDone(c) && c.nextSvcMonth === monthKey() && !!c.photo;
 const monthGateCars = () => S.cars.filter(c => !monthGateDone(c));
+// First setup only: a car is set up once it has a photo, a next maintenance km, and at least one odometer reading.
+const carSetupDone = c => !!c.photo && (+c.nextSvcKm || 0) > 0 && (S.kmLog || []).some(r => r.carId === c.id);
 
 // Health light: the share of the service interval the odometer has already used.
 // Green up to 50%, orange 51-80%, red 81-100%, angry above 100%.

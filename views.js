@@ -683,12 +683,12 @@ function renderBoard() {
 let monthGateOpen = false;
 
 // Shown to every signed-in person until this month's readings, next maintenance km and photos are complete.
-// The cars the signed-in person must write this month: only the ones their group or standby team uses.
+// The cars the signed-in person must still set up: only the ones their group or standby team uses. Shown until set up once.
 function gateCars() {
   const pm = buildPm(), now = new Date();
   const row = pm.rows.find(r => r.d.getFullYear() === now.getFullYear() && r.d.getMonth() === now.getMonth());
   const ids = myCarIds(pm, row);
-  return monthGateCars().filter(c => ids.has(c.id));
+  return S.cars.filter(c => !carSetupDone(c) && ids.has(c.id));
 }
 
 // A person who has no car right now can dismiss the gate for today (stored on this device).
