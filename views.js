@@ -683,11 +683,11 @@ function carBlock(car, mine) {
       `<div class="cc-line muted">الفريق: ${grp.length} أفراد</div>`;
   }
   else {
-    // A PM car held by one person all month: show his standby or packup status today.
+    // A PM car held by one person all month is his standby car: he is Standby unless the roster says Packup.
     const g = groupArrNow(car);
     if (g.length === 1) {
       const row = (S.roster || []).find(r => r.date === todayISO() && shortName(r.person) === shortName(g[0]));
-      dutyLine = `<div class="duty-line">المناوب اليوم: <b>${pn(g[0], shortName(g[0]))}${row ? ' (' + rosterKind(row) + ')' : ''}</b></div>`;
+      dutyLine = `<div class="duty-line">المناوب اليوم: <b>${pn(g[0], shortName(g[0]))} (${rosterKind(row || { kind: 'standby' })})</b></div>`;
     }
   }
   const dis = 'disabled style="opacity:.45"';
