@@ -42,13 +42,12 @@
     <div class="err" id="gateMsg"></div>
   </div>
 </div>
-<div id="notifGate" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);align-items:center;justify-content:center;z-index:60;padding:16px">
-  <div class="card" style="max-width:420px;width:100%">
-    <h2>الإشعارات إلزامية</h2>
-    <p class="muted" style="margin:0 0 10px">لا يُستخدم التطبيق على هذا الجهاز قبل تفعيل الإشعارات. على الآيفون: أضف الصفحة إلى الشاشة الرئيسية من زر المشاركة، ثم افتح التطبيق من الأيقونة واضغط تفعيل.</p>
+<div id="notifGate" style="display:none;position:fixed;top:0;left:0;right:0;z-index:60;background:#fff7e6;border-bottom:2px solid #b45309;padding:10px 14px;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 2px 8px rgba(0,0,0,.15)">
+  <div style="flex:1;min-width:200px;font-size:14px;line-height:1.6">
+    <b>فعّل الإشعارات لتصلك تنبيهات الصيانة.</b> اضغط الزر ثم اختر "سماح" في نافذة المتصفح. على الآيفون أضف التطبيق إلى الشاشة الرئيسية أولاً.
     <div class="err" id="notifMsg"></div>
-    <button class="btn" data-act="enableNotif">تفعيل الإشعارات</button>
   </div>
+  <button class="btn" data-act="enableNotif">تفعيل الإشعارات</button>
 </div>
 <div id="mgate" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);align-items:center;justify-content:center;z-index:45;padding:16px">
   <div class="card" style="max-width:420px;width:100%;max-height:90vh;overflow:auto">
