@@ -198,7 +198,8 @@ function importRosterExcel() {
       const dayCol = {};
       grid[hdr].forEach((v, c) => { if (isDay(v)) dayCol[c] = +v; });
       const appNames = S.namesText.split('\n').map(x => x.trim()).filter(Boolean);
-      const carId = $('sbExcelCar').value, sbs = sbCars();
+      // The car always comes from each person's own group (or his PM car when he is alone in one).
+      const carId = '', sbs = sbCars();
       const out = [], unmatched = [];
       grid.forEach((r, i) => {
         if (i <= hdr) return;

@@ -327,7 +327,6 @@ function monthBoardHtml() {
 
 function renderSb() {
   const t = todayISO();
-  fillSelect('sbExcelCar', [{ v: '', t: 'حسب مجموعة الشخص' }].concat(sbCars().map(c => ({ v: c.id, t: c.name }))));
   let html = '<div class="card"><h2>من في المناوبة اليوم</h2><div class="grid">';
   sbCars().forEach(c => {
     html += `<div class="stat"><span class="muted">${esc(c.name)}</span><b>${holderText(holderOfSb(c))}</b></div>`;
