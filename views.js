@@ -457,6 +457,8 @@ function renderWho() {
 
 // The board's odometer form: one car at a time, opened by tapping the car it belongs to.
 let kmOpenCar = null;
+// The handover panel open on a car card (only one at a time).
+let hoOpenCar = null;
 // True when the open receipt belongs to the signed-in person, alone or as part of their group.
 const holdsCar = open => {
   const me = currentName();
@@ -549,19 +551,9 @@ function handoverConfirmPanel(car, open) {
   </div>`;
 }
 
-// The panel that opens on a car: the odometer, a maintenance or repair with its reason, and the handover.
+// The odometer and maintenance panel, opened by the "كتابة الكيلومتر" button on a car card.
 function carPanel(car, open) {
   const id = esc(car.id);
-  const holding = !!open && holdsCar(open);
-  const names = holding ? handoverNames(car, open) : [];
-  const pendingNow = holding && open.pending;
-  const handover = pendingNow
-    ? `<div class="muted">بانتظار تأكيد <b>${esc(open.pending.to)}</b> لاستلام السيارة بعداد ${fmtNum(open.pending.km)} كم</div><button class="btn light" data-act="hoCancel" data-car="${id}">إلغاء التسليم</button>`
-    : !holding
-    ? (open ? `<div class="muted">المستلمة حالياً: ${esc(open.person)}</div>` + (car.type === 'PM' ? `<button class="btn" data-act="recvFrom" data-car="${id}">استلام السيارة من ${esc(open.person)}</button>` : '') : `<button class="btn" data-act="recv" data-car="${id}">استلام السيارة</button>`)
-    : (names.length
-      ? names.map(n => `<button class="btn light" data-act="hoTo" data-car="${id}" data-name="${esc(n)}">${nameTag(n)}</button>`).join(' ')
-      : '<div class="muted">لا يوجد أفراد في مجموعتك أو المجموعة التي سلّمتك السيارة.</div>');
   return `<div style="width:100%;border-top:1px solid var(--line);margin-top:8px;padding-top:10px;text-align:right">
     <div class="row" style="align-items:flex-end">
       <label class="f"><span>العداد الحالي (كم)</span><input type="number" min="0" inputmode="numeric" id="bk-${id}" style="width:150px"></label>
@@ -573,8 +565,21 @@ function carPanel(car, open) {
       <label class="f"><span>العلة أو سبب الصيانة</span><input id="mReason-${id}"></label>
       <div class="shrink"><button class="btn light" data-act="maintSave" data-car="${id}">تسجيل</button></div>
     </div>
-    <div style="margin-top:12px"><b>تسليم السيارة</b></div>
-    <div style="margin-top:6px">${handover}</div>${holding && !pendingNow ? `<div class="row" style="align-items:flex-end;margin-top:8px"><label class="f"><span>تسليم إلى أي موظف (اكتب الاسم أو اختره)</span><input id="hoName-${id}" list="personList" autocomplete="off"></label><div class="shrink"><button class="btn light" data-act="hoAny" data-car="${id}">تسليم</button></div></div>` : ''}
+    <div class="err" id="bkErr-${id}"></div>
+  </div>`;
+}
+
+// The handover panel, opened by the "تسليم" button on a car card when the signed-in person holds the car.
+function handoverPanel(car, open) {
+  const id = esc(car.id);
+  const names = handoverNames(car, open);
+  const list = names.length
+    ? names.map(n => `<button class="btn light" data-act="hoTo" data-car="${id}" data-name="${esc(n)}">${nameTag(n)}</button>`).join(' ')
+    : '<div class="muted">لا يوجد أفراد في مجموعتك أو المجموعة التي سلّمتك السيارة.</div>';
+  return `<div style="width:100%;border-top:1px solid var(--line);margin-top:8px;padding-top:10px;text-align:right">
+    <div><b>تسليم السيارة</b></div>
+    <div style="margin-top:6px">${list}</div>
+    <div class="row" style="align-items:flex-end;margin-top:8px"><label class="f"><span>تسليم إلى أي موظف (اكتب الاسم أو اختره)</span><input id="hoName-${id}" list="personList" autocomplete="off"></label><div class="shrink"><button class="btn light" data-act="hoAny" data-car="${id}">تسليم</button></div></div>
     <div class="err" id="bkErr-${id}"></div>
   </div>`;
 }
@@ -609,14 +614,23 @@ function carBlock(car, mine) {
     ? `<div class="cc-line muted">عداد هذا الشهر: <span class="num">${fmtNum(car.km)}</span> كم</div>`
     : '<div class="cc-line" style="color:#c62828;font-weight:bold">لم يُكتب عداد هذا الشهر</div>';
   const toConfirm = !!open && !!open.pending && open.pending.to === currentName();
-  const kmForm = toConfirm ? handoverConfirmPanel(car, open) : (kmOpenCar !== car.id ? '' : (mine ? carPanel(car, open) : kmOnlyPanel(car)));
+  const iHold = !!open && holdsCar(open), pendingNow = iHold && !!open.pending;
+  const canRecv = !!currentName() && !iHold && !toConfirm && (!open || car.type === 'PM');
+  const canHo = !!currentName() && iHold && !pendingNow;
+  const kmForm = toConfirm ? handoverConfirmPanel(car, open) : (canHo && hoOpenCar === car.id ? handoverPanel(car, open) : (kmOpenCar !== car.id ? '' : (mine ? carPanel(car, open) : kmOnlyPanel(car))));
   let dutyLine = '';
   if (car.type !== 'PM') {
     const duty = dutyFor(car, todayISO()), grp = (S.sbGroups || {})[car.id] || [];
     dutyLine = `<div class="duty-line">المناوب اليوم: <b>${duty ? esc(shortName(duty.person)) : 'غير مسند'}</b></div>` +
       `<div class="cc-line muted">الفريق: ${grp.length} أفراد</div>`;
   }
-  const act = currentName() ? `<button class="btn light sm" data-act="kmOpen" data-car="${esc(car.id)}">${kmOpenCar === car.id ? 'إخفاء' : (mine ? 'عداد وصيانة وتسليم' : 'إدخال العداد')}</button>` : '';
+  const dis = 'disabled style="opacity:.45"';
+  const act = currentName()
+    ? `<button class="btn light sm" data-act="kmOpen" data-car="${esc(car.id)}">${kmOpenCar === car.id ? 'إخفاء' : 'كتابة الكيلومتر'}</button>`
+      + (canRecv ? `<button class="btn sm" data-act="${!open ? 'recv' : 'recvFrom'}" data-car="${esc(car.id)}">استلام</button>` : `<button class="btn sm" ${dis}>استلام</button>`)
+      + (pendingNow ? `<button class="btn light sm" data-act="hoCancel" data-car="${esc(car.id)}">إلغاء التسليم</button>`
+        : canHo ? `<button class="btn sm" data-act="hoOpen" data-car="${esc(car.id)}">${hoOpenCar === car.id ? 'إخفاء التسليم' : 'تسليم'}</button>` : `<button class="btn sm" ${dis}>تسليم</button>`)
+    : '';
   return `<div class="cc-photo" data-act="picOpen" data-car="${esc(car.id)}" title="اضغط لعرض الصورة والرقم">${photo}</div>
     <div class="gr-main">
       <div class="cc-name">${esc(car.name)} <span class="muted" style="font-size:13px;font-weight:400">${car.type === 'PM' ? 'PM' : 'Standby'}</span></div>

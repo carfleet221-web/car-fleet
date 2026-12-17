@@ -62,6 +62,7 @@
 
   <section class="panel" id="panel-settings">
     <h2 class="sec-title">الأسطول والصيانة <span id="alertBadge"></span></h2>
+    <div class="card"><h2>تصدير Excel</h2><div class="sub">كل قاعدة بيانات تُصدَّر في ملف Excel منفصل، أو كلها في ملف واحد بأوراق منفصلة.</div><div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><button class="btn light sm" data-act="xlsx" data-id="cars">الأسطول</button> <button class="btn light sm" data-act="xlsx" data-id="svc">سجل الخدمة</button> <button class="btn light sm" data-act="xlsx" data-id="logs">سجل الاستلام</button> <button class="btn light sm" data-act="xlsx" data-id="notes">الملاحظات</button> <button class="btn light sm" data-act="xlsx" data-id="kmLog">سجل العداد</button> <button class="btn light sm" data-act="xlsx" data-id="roster">جدول Standby</button> <button class="btn light sm" data-act="xlsx" data-id="sbGroups">فرق Standby</button> <button class="btn light sm" data-act="xlsx" data-id="pmGroups">مجموعات PM</button> <button class="btn sm" data-act="xlsxAll">تصدير كل القواعد في ملف واحد</button></div><div id="xlsxMsg"></div></div>
     <div class="card">
       <div class="row">
         <div class="f" style="flex:1 1 420px">
@@ -238,6 +239,7 @@
 </div>
 <datalist id="personList"></datalist>
 <datalist id="sbPersonList"></datalist>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="core.js"></script>
 <script src="views.js"></script>
 <script src="actions.js"></script>

@@ -248,7 +248,7 @@ function saveBoardKm(carId) {
   if (km < (+car.km || 0)) return msg('bkErr-' + carId, 'العداد أقل من آخر عداد مسجل (' + fmtNum(car.km) + ' كم)', false);
   if (km === (+car.km || 0)) return msg('bkErr-' + carId, 'هذا هو العداد المسجل نفسه', false);
   setKm(car, km, 'من اللوحة');
-  kmOpenCar = null;
+  kmOpenCar = hoOpenCar = null;
   commit();
 }
 
@@ -266,7 +266,7 @@ function saveMaint(carId) {
   if (k.km > (+car.km || 0)) setKm(car, k.km, 'من اللوحة');
   if (kind === 'صيانة') { car.lastSvcKm = k.km; car.lastSvcDate = d; car.maintDate = ''; }
   S.svc.push({ id: uid(), carId, date: d, km: k.km, person: currentName(), byEmp: currentEmp(), kind, reason });
-  kmOpenCar = null;
+  kmOpenCar = hoOpenCar = null;
   boardNote = 'سُجّل ' + kind + ' لـ ' + car.name + ' باسمك';
   commit();
 }
@@ -288,7 +288,7 @@ function handoverCar(carId, to) {
   if (k.km < (+open.recvKm || 0)) return msg('bkErr-' + carId, 'عداد التسليم أقل من عداد الاستلام (' + fmtNum(open.recvKm) + ' كم)', false);
   if (k.km > (+car.km || 0)) setKm(car, k.km, 'من اللوحة');
   open.pending = { to, km: k.km, at: nowLocal(), by: currentEmp() };
-  kmOpenCar = null;
+  kmOpenCar = hoOpenCar = null;
   boardNote = car.name + ' بانتظار تأكيد ' + to;
   commit();
 }
@@ -307,7 +307,7 @@ function confirmHandover(carId) {
   open.retAt = at; open.retKm = open.pending.km; open.retBy = open.pending.by; open.pending = null;
   S.logs.push({ id: uid(), carId, person: me, recvAt: at, recvKm: km, retAt: null, retKm: null, byEmp: currentEmp() });
   if (km > (+car.km || 0)) setKm(car, km, 'استلام');
-  kmOpenCar = null;
+  kmOpenCar = hoOpenCar = null;
   boardNote = 'استلمت ' + car.name + ' من ' + open.person;
   commit();
 }
@@ -333,7 +333,7 @@ function receiveCar(carId) {
   const at = nowLocal();
   S.logs.push({ id: uid(), carId, person: me, recvAt: at, recvKm: km, retAt: null, retKm: null, byEmp: currentEmp() });
   if (km > (+car.km || 0)) setKm(car, km, 'من اللوحة');
-  kmOpenCar = null;
+  kmOpenCar = hoOpenCar = null;
   boardNote = 'استلمت ' + car.name;
   commit();
 }
@@ -352,7 +352,7 @@ function receiveFrom(carId) {
   open.retAt = at; open.retKm = k.km; open.retBy = currentEmp();
   S.logs.push({ id: uid(), carId, person: me, recvAt: at, recvKm: k.km, retAt: null, retKm: null, byEmp: currentEmp() });
   if (k.km > (+car.km || 0)) setKm(car, k.km, 'استلام');
-  kmOpenCar = null;
+  kmOpenCar = hoOpenCar = null;
   boardNote = 'استلمت ' + car.name + ' من ' + open.person;
   commit();
 }
@@ -751,7 +751,10 @@ document.addEventListener('click', e => {
     case 'login': login(); break;
     case 'logout': logout(); break;
     case 'monthSave': saveMonthReadings(); break;
-    case 'kmOpen': kmOpenCar = kmOpenCar === b.dataset.car ? null : b.dataset.car; renderBoard(); break;
+    case 'kmOpen': hoOpenCar = null; kmOpenCar = kmOpenCar === b.dataset.car ? null : b.dataset.car; renderBoard(); break;
+    case 'xlsx': exportBook([b.dataset.id], EXPORT_SETS[b.dataset.id] ? EXPORT_SETS[b.dataset.id].name : 'بيانات'); break;
+    case 'xlsxAll': exportBook(Object.keys(EXPORT_SETS), 'قواعد-البيانات'); break;
+    case 'hoOpen': kmOpenCar = null; hoOpenCar = hoOpenCar === b.dataset.car ? null : b.dataset.car; renderBoard(); break;
     case 'kmSave': saveBoardKm(b.dataset.car); break;
     case 'maintSave': saveMaint(b.dataset.car); break;
     case 'hoTo': handoverCar(b.dataset.car, b.dataset.name); break;
@@ -814,3 +817,34 @@ document.addEventListener('input', e => {
   lastJson = JSON.stringify(S);
   initDb();
 })();
+
+// Excel export: every data table of the section, one file each, or all of them in one workbook with a sheet per table.
+const EXPORT_SETS = {
+  cars:     { name: 'الأسطول',        rows: () => S.cars || [] },
+  svc:      { name: 'سجل الخدمة',     rows: () => S.svc || [] },
+  logs:     { name: 'سجل الاستلام',   rows: () => S.logs || [] },
+  notes:    { name: 'الملاحظات',      rows: () => S.notes || [] },
+  kmLog:    { name: 'سجل العداد',     rows: () => S.kmLog || [] },
+  roster:   { name: 'جدول Standby',   rows: () => S.roster || [] },
+  sbGroups: { name: 'فرق Standby',    rows: () => Object.keys(S.sbGroups || {}).flatMap(id => (S.sbGroups[id] || []).map(p => ({ carId: id, person: p }))) },
+  pmGroups: { name: 'مجموعات PM',     rows: () => groupsList().map((g, i) => ({ group: 'G' + (i + 1), members: g.join(' + ') })) }
+};
+function exportFlat(rows) {
+  if (!rows.length) return [{ ملاحظة: 'لا توجد بيانات' }];
+  return rows.map(o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v && typeof v === 'object' ? JSON.stringify(v) : v])));
+}
+function exportBook(keys, fileName) {
+  if (typeof XLSX === 'undefined') return msg('xlsxMsg', 'مكتبة Excel لم تُحمَّل، تأكد من الاتصال بالإنترنت ثم أعد المحاولة', false);
+  const wb = XLSX.utils.book_new();
+  keys.forEach(k => {
+    const set = EXPORT_SETS[k]; if (!set) return;
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(exportFlat(set.rows())), set.name.slice(0, 31));
+  });
+  const bytes = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = fileName + '-' + todayISO() + '.xlsx';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  msg('xlsxMsg', 'تم تجهيز الملف: ' + fileName, true);
+}
