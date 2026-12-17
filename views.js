@@ -783,6 +783,9 @@ function renderNotifGate() {
   const g = $('notifGate');
   if (!g) return;
   g.style.display = (currentName() && !pushOK) ? 'flex' : 'none';
+  const wrap = $('notifToggleWrap'), t = $('notifToggle');
+  if (wrap) wrap.style.display = currentName() ? '' : 'none';
+  if (t) t.textContent = pushOK ? 'إيقاف الإشعارات' : 'تفعيل الإشعارات';
 }
 
 function renderAll() {

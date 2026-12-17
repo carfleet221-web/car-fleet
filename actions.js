@@ -553,6 +553,20 @@ function pushKeyBytes(b64) {
   return Uint8Array.from(raw, c => c.charCodeAt(0));
 }
 
+// Turns notifications off on this phone: removes the push subscription, so this phone gets no more alerts.
+async function notifOff() {
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = reg ? await reg.pushManager.getSubscription() : null;
+    if (sub) {
+      const ep = sub.endpoint;
+      await sub.unsubscribe();
+      await fetch(SB_URL + '/rest/v1/push_subs?endpoint=eq.' + encodeURIComponent(ep), { method: 'DELETE', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY } });
+    }
+  } catch (e) {}
+  checkPushOK();
+}
+
 async function askNotif() {
   const me = currentEmp();
   if (!me) return msg('notifMsg', 'سجّل دخولك أولاً', false);
@@ -749,6 +763,7 @@ document.addEventListener('click', e => {
     case 'picClose': $('picView').style.display = 'none'; break;
     case 'openMonthGate': monthGateOpen = true; renderAll(); break;
     case 'closeMonthGate': monthGateOpen = false; renderAll(); break;
+    case 'notifToggle': if (pushOK) notifOff(); else askNotif().then(() => checkPushOK()); break;
     case 'enableNotif': askNotif().then(() => checkPushOK()); break;
     case 'noCarToday': try { localStorage.setItem(noCarKey(), '1'); } catch (e) {} renderAll(); break;
   }
