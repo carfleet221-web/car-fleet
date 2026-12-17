@@ -1,0 +1,759 @@
+// User actions, shared storage, and startup.
+
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+}
+
+function commit() { saveLocal(); saveDb(); renderAll(); }
+
+function requestRender() {
+  // Do not rebuild the page while the user is typing in it; apply the update on blur.
+  const ae = document.activeElement;
+  if (ae && ae.closest && ae.closest('main') && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) { pending = true; return; }
+  renderAll();
+}
+document.addEventListener('focusout', () => { if (pending) { pending = false; setTimeout(renderAll, 60); } });
+
+// A car's first odometer reading must come with its photo.
+const needsFirstPhoto = car => !car.photo && !(S.kmLog || []).some(r => r.carId === car.id);
+const PHOTO_FIRST_MSG = 'أضف صورة السيارة أولاً من جدول السيارات، ثم سجّل عدادها.';
+
+function handleCarField(t) {
+  const car = carById(t.dataset.car); if (!car) return;
+  const f = t.dataset.field, v = normDigits(t.value).trim();
+  if (f === 'name') { if (v) car.name = v; }
+  else if (f === 'type') { car.type = v === 'PM' ? 'PM' : 'SB'; }
+  else if (f === 'lastSvcDate') { if (parseISO(v)) car.lastSvcDate = v; }
+  else if (f === 'maintDate') { car.maintDate = parseISO(v) ? v : ''; }
+  else if (f === 'maintPlace') { car.maintPlace = v; }
+  else if (f === 'maintPhone') { car.maintPhone = v; }
+  else if (f === 'km') {
+    if (needsFirstPhoto(car)) { msg('fleetMsg', PHOTO_FIRST_MSG + ' (' + car.name + ')', false); renderAll(); return; }
+    if (v !== '' && isFinite(Number(v)) && Number(v) >= 0) setKm(car, Number(v), 'يدوياً');
+  }
+  else if (v !== '' && isFinite(Number(v)) && Number(v) >= 0) { car[f] = Number(v); }
+  commit();
+}
+
+// Every odometer change is kept with the name of the person who wrote it, the time, and where it came from.
+function setKm(car, km, how) {
+  if (!isFinite(km) || km < 0 || (+car.km === km && how !== MONTH_HOW)) return false;
+  if (!Array.isArray(S.kmLog)) S.kmLog = [];
+  const by = currentName() || '—', byEmp = currentEmp(), at = nowLocal();
+  car.km = km; car.kmBy = by; car.kmAt = at;
+  S.kmLog.push({ id: uid(), carId: car.id, km, how, by, byEmp, at });
+  return true;
+}
+
+// Stores a small JPEG of the chosen picture on the car (resized to 240 px so the shared record stays small).
+function handlePhoto(input) {
+  const car = carById(input.dataset.photo), file = input.files && input.files[0];
+  if (!car || !file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 240 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * scale));
+      c.height = Math.max(1, Math.round(img.height * scale));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      car.photo = c.toDataURL('image/jpeg', 0.8);
+      msg('fleetMsg', 'حُفظت صورة ' + car.name, true);
+      commit();
+    };
+    img.onerror = () => msg('fleetMsg', 'تعذّر قراءة الصورة، جرّب صورة أخرى', false);
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearPhoto(id) {
+  const car = carById(id); if (!car) return;
+  delete car.photo;
+  commit();
+}
+
+function recordService(carId) {
+  const car = carById(carId); if (!car) return;
+  const d = $('svcDate-' + carId).value, raw = $('svcKm-' + carId).value, km = Number(normDigits(raw));
+  const person = $('svcPerson-' + carId).value.trim();
+  if (!parseISO(d)) { msg('fleetMsg', 'حدد تاريخ الصيانة', false); return; }
+  if (raw === '' || !isFinite(km) || km < 0) { msg('fleetMsg', 'اكتب عداد الصيانة بالكيلومتر', false); return; }
+  if (!person) { msg('fleetMsg', 'اكتب اسم الشخص الذي قام بالصيانة', false); return; }
+  car.lastSvcKm = km; car.lastSvcDate = d;
+  car.maintDate = '';  // a finished service starts a new cycle, counted from this date and odometer
+  if (km > (+car.km || 0)) setKm(car, km, 'صيانة');
+  S.svc.push({ id: uid(), carId, date: d, km, person, byEmp: currentEmp() });
+  msg('fleetMsg', 'سُجلت الصيانة لـ ' + car.name, true);
+  commit();
+}
+
+function addLog() {
+  const carId = $('lCar').value, person = $('lPerson').value.trim(), at = $('lRecvAt').value;
+  const raw = $('lRecvKm').value, km = Number(normDigits(raw)), car = carById(carId);
+  const open = S.logs.find(l => l.carId === carId && !l.retAt);  // the current holder, if the car is out
+  let err = '';
+  if (!car) err = 'اختر السيارة';
+  else if (!person) err = 'اكتب اسم الشخص أو المجموعة';
+  else if (!at) err = 'حدد وقت الاستلام';
+  else if (raw === '' || !isFinite(km) || km < 0) err = 'اكتب عداد الاستلام بالكيلومتر';
+  else if (open && open.person === person) err = 'هذا الشخص هو المستلم حالياً لهذه السيارة';
+  else if (open && km < (+open.recvKm || 0)) err = 'عداد الاستلام أقل من عداد استلام ' + open.person + ' (' + fmtNum(open.recvKm) + ' كم)';
+  else if (km < (+car.km || 0)) err = 'عداد الاستلام أقل من آخر عداد مسجل للسيارة (' + fmtNum(car.km) + ' كم). صحّح العداد من تبويب الأسطول إن كان خطأ.';
+  let note = null;
+  if (!err && $('lHasNote').checked) {
+    const ntype = $('lNType').value, ntext = $('lNText').value.trim();
+    if (!ntype) err = 'اختر نوع الملاحظة';
+    else if (!ntext) err = 'اكتب تفاصيل الملاحظة';
+    else note = { id: uid(), carId, type: ntype, text: ntext, by: currentName() || person, byEmp: currentEmp(), at };
+  }
+  if (err) { msg('lErr', err, false); return; }
+  if (open) { open.retAt = at; open.retKm = km; open.retBy = currentEmp(); }  // the colleague's receipt hands the car over
+  S.logs.push({ id: uid(), carId, person, recvAt: at, recvKm: km, retAt: null, retKm: null, byEmp: currentEmp() });
+  if (km > (+car.km || 0)) setKm(car, km, 'استلام');  // the receipt reading is the car's latest odometer
+  if (note) S.notes.push(note);
+  $('lPerson').value = currentName(); $('lRecvKm').value = ''; $('lRecvAt').value = nowLocal();
+  $('lHasNote').checked = false; $('lNoteBox').style.display = 'none'; $('lNType').value = ''; $('lNText').value = '';
+  previewReceipt();
+  msg('lErr', 'سُجل استلام ' + car.name + (open ? ' (تسليم من ' + open.person + ')' : '') + (note ? ' مع ملاحظة' : ''), true);
+  commit();
+}
+
+function returnLog(id) {
+  const l = S.logs.find(x => x.id === id); if (!l) return;
+  const at = $('rAt-' + id).value, raw = $('rKm-' + id).value, km = Number(normDigits(raw));
+  let err = '';
+  if (!at) err = 'حدد وقت التسليم';
+  else if (new Date(at) < new Date(l.recvAt)) err = 'وقت التسليم قبل وقت الاستلام';
+  else if (raw === '' || !isFinite(km)) err = 'اكتب عداد التسليم بالكيلومتر';
+  else if (km < (+l.recvKm || 0)) err = 'عداد التسليم أقل من عداد الاستلام';
+  let note = null;
+  if (!err && $('rHas-' + id).checked) {
+    const ntype = $('rType-' + id).value, ntext = $('rText-' + id).value.trim();
+    if (!ntype) err = 'اختر نوع الملاحظة';
+    else if (!ntext) err = 'اكتب تفاصيل الملاحظة';
+    else note = { id: uid(), carId: l.carId, type: ntype, text: ntext, by: currentName() || l.person, byEmp: currentEmp(), at };
+  }
+  if (err) { msg('rErr-' + id, err, false); return; }
+  l.retAt = at; l.retKm = km; l.retBy = currentEmp();
+  if (note) S.notes.push(note);
+  const car = carById(l.carId);
+  if (car && km > (+car.km || 0)) setKm(car, km, 'تسليم');
+  msg('lErr', 'سُجل تسليم السيارة، المسافة ' + fmtNum(km - l.recvKm) + ' كم' + (note ? ' مع ملاحظة' : ''), true);
+  commit();
+}
+
+function delLog(id) {
+  if (armed !== id) { armed = id; renderLog(); return; }  // first click arms, second click deletes
+  armed = null;
+  S.logs = S.logs.filter(l => l.id !== id);
+  commit();
+}
+
+// Standby days for one person and car: a list of days, a range (from to), or a single day. Each day is its own row.
+const SB_MAX_DAYS = 366;
+function shiftDates() {
+  const from = $('sbDate').value, to = $('sbTo').value;
+  const listed = normDigits($('sbDays').value).trim();
+  if (listed) {
+    const days = listed.split(/[\s,،]+/).filter(Boolean);
+    if (days.some(d => !/^\d{4}-\d{2}-\d{2}$/.test(d) || !parseISO(d))) return { err: 'الأيام بالشكل 2026-12-20 ومفصولة بفاصلة' };
+    return { dates: [...new Set(days)] };
+  }
+  if (!parseISO(from)) return { err: 'حدد التاريخ أو المدة أو الأيام' };
+  if (!to) return { dates: [from] };
+  if (!parseISO(to) || to < from) return { err: 'تاريخ النهاية قبل البداية أو غير صحيح' };
+  const dates = [], d = new Date(from + 'T00:00:00Z'), end = new Date(to + 'T00:00:00Z');
+  while (d <= end) {
+    dates.push(d.toISOString().slice(0, 10));
+    if (dates.length > SB_MAX_DAYS) return { err: 'المدة أطول من ' + SB_MAX_DAYS + ' يوماً' };
+    d.setUTCDate(d.getUTCDate() + 1);
+  }
+  return { dates };
+}
+
+function addRoster() {
+  const person = $('sbPerson').value.trim();
+  let carId = $('sbCar').value;
+  if (!person) { msg('sbErr', 'اكتب اسم الموظف', false); return; }
+  if (!carId) {
+    // No car chosen: the car is the one whose standby group contains this person.
+    const owned = sbCars().filter(c => ((S.sbGroups || {})[c.id] || []).includes(person));
+    if (owned.length !== 1) { msg('sbErr', owned.length ? 'الموظف في أكثر من فريق احتياط، اختر السيارة' : 'هذا الموظف ليس في فريق أي سيارة احتياط. اختر السيارة أو حدّد فريقها أولاً', false); return; }
+    carId = owned[0].id;
+  }
+  const r = shiftDates();
+  if (r.err) { msg('sbErr', r.err, false); return; }
+  let added = 0, skipped = 0;
+  r.dates.forEach(date => {
+    if (S.roster.some(x => x.date === date && x.person === person && x.carId === carId)) { skipped++; return; }
+    S.roster.push({ id: uid(), date, person, carId, byEmp: currentEmp() });
+    added++;
+  });
+  $('sbPerson').value = ''; $('sbTo').value = ''; $('sbDays').value = '';
+  msg('sbErr', 'أُضيفت ' + added + ' مناوبة' + (skipped ? '، وتخطّي ' + skipped + ' موجودة مسبقاً' : ''), true);
+  commit();
+}
+
+function genGroups() {
+  const raw = $('namesInput').value;
+  S.namesText = raw;
+  const names = raw.split('\n').map(x => x.trim()).filter(Boolean);
+  if (!names.length) { msg('staffMsg', 'اكتب أسماء الموظفين أولاً', false); return; }
+  const mode = $('groupMode').value;
+  const size = mode === 'single' ? 1 : 2;
+  const lines = [];
+  for (let i = 0; i < names.length; i += size) lines.push(names.slice(i, i + size).join(' + '));
+  S.groupsText = lines.join('\n');
+  S.settings.mode = mode;
+  msg('staffMsg', 'تم إنشاء ' + lines.length + ' مجموعة', true);
+  commit();
+}
+
+// Moves a person into a group slot (0 = first member, 1 = second). A person is in one group only,
+// and no group may be left empty.
+function setMember(gi, slot, name) {
+  const groups = groupsList().map(g => g.slice());
+  const cur = groups[gi] || [];
+  const slots = [cur[0] || '', cur[1] || ''];
+  const fail = text => { msg('staffMsg', text, false); renderAll(); };
+  if (slots[slot] === name) { renderAll(); return; }
+  if (name && slots[1 - slot] === name) return fail('الشخص موجود في المجموعة نفسها');
+  slots[slot] = name;
+  const members = slots.filter(Boolean);
+  if (!members.length) return fail('لا يمكن ترك المجموعة فارغة. انقل شخصاً إليها بدلاً من ذلك');
+  if (name) {
+    for (let j = 0; j < groups.length; j++) {
+      if (j === gi) continue;
+      const at = groups[j].indexOf(name);
+      if (at < 0) continue;
+      groups[j].splice(at, 1);
+      if (!groups[j].length) return fail('لا يمكن ترك المجموعة G' + (j + 1) + ' فارغة');
+    }
+  }
+  groups[gi] = members;
+  S.groupsText = groups.map(g => g.join(' + ')).join('\n');
+  msg('staffMsg', name ? 'نُقل ' + name + ' إلى G' + (gi + 1) : 'أُزيل فرد من G' + (gi + 1), true);
+  commit();
+}
+
+// The holder writes the odometer from the board; it is saved under the holder's name and the time.
+function saveBoardKm(carId) {
+  const car = carById(carId); if (!car) return;
+  const raw = $('bk-' + carId).value, km = Number(normDigits(raw));
+  if (raw === '' || !isFinite(km) || km < 0) return msg('bkErr-' + carId, 'اكتب العداد بالكيلومتر', false);
+  if (km < (+car.km || 0)) return msg('bkErr-' + carId, 'العداد أقل من آخر عداد مسجل (' + fmtNum(car.km) + ' كم)', false);
+  if (km === (+car.km || 0)) return msg('bkErr-' + carId, 'هذا هو العداد المسجل نفسه', false);
+  setKm(car, km, 'من اللوحة');
+  kmOpenCar = null;
+  commit();
+}
+
+// Maintenance or repair from the board: the date and the signed-in name are recorded automatically.
+// A maintenance (صيانة) starts a new service cycle, as the fleet tab does; a repair (إصلاح) does not.
+function saveMaint(carId) {
+  const car = carById(carId); if (!car) return;
+  const k = panelKm(car);
+  if (k.err) return msg('bkErr-' + carId, k.err, false);
+  const kind = $('mKind-' + carId).value === 'إصلاح' ? 'إصلاح' : 'صيانة';
+  const reason = $('mReason-' + carId).value.trim();
+  if (!currentName()) return msg('bkErr-' + carId, 'سجّل دخولك أولاً', false);
+  if (!reason) return msg('bkErr-' + carId, 'اكتب العلة أو سبب الصيانة', false);
+  const d = todayISO();
+  if (k.km > (+car.km || 0)) setKm(car, k.km, 'من اللوحة');
+  if (kind === 'صيانة') { car.lastSvcKm = k.km; car.lastSvcDate = d; car.maintDate = ''; }
+  S.svc.push({ id: uid(), carId, date: d, km: k.km, person: currentName(), byEmp: currentEmp(), kind, reason });
+  kmOpenCar = null;
+  boardNote = 'سُجّل ' + kind + ' لـ ' + car.name + ' باسمك';
+  commit();
+}
+
+// Hands a car the signed-in person holds to any employee on the staff list: his receipt closes now, and the new holder's receipt starts now.
+// The staff list itself, so a car can be handed to any employee by name.
+const staffNameList = () => S.namesText.split('\n').map(x => x.trim()).filter(Boolean);
+
+function handoverCar(carId, to) {
+  const car = carById(carId); if (!car) return;
+  const open = S.logs.find(l => l.carId === carId && !l.retAt);
+  if (!open || !holdsCar(open)) return msg('bkErr-' + carId, 'السيارة ليست مستلمة منك الآن', false);
+  if (!to || to === currentName() || !staffNameList().includes(to)) return msg('bkErr-' + carId, 'اختر اسماً من قائمة الموظفين', false);
+  const k = panelKm(car);
+  if (k.err) return msg('bkErr-' + carId, k.err, false);
+  if (k.km < (+open.recvKm || 0)) return msg('bkErr-' + carId, 'عداد التسليم أقل من عداد الاستلام (' + fmtNum(open.recvKm) + ' كم)', false);
+  if (k.km > (+car.km || 0)) setKm(car, k.km, 'من اللوحة');
+  const at = nowLocal();
+  open.retAt = at; open.retKm = k.km; open.retBy = currentEmp();
+  S.logs.push({ id: uid(), carId, person: to, recvAt: at, recvKm: k.km, retAt: null, retKm: null, byEmp: currentEmp() });
+  kmOpenCar = null;
+  boardNote = car.name + ' سُلّمت إلى ' + to;
+  commit();
+}
+
+// Receiving a car that nobody holds, from the board: the signed-in person receives it now, with the odometer he types.
+function receiveCar(carId) {
+  const car = carById(carId); if (!car) return;
+  const me = currentName();
+  if (!me) return msg('bkErr-' + carId, 'سجّل دخولك أولاً', false);
+  const open = S.logs.find(l => l.carId === carId && !l.retAt);
+  if (open) return msg('bkErr-' + carId, 'السيارة مستلمة حالياً من ' + open.person, false);
+  const el = $('bk-' + carId), raw = el ? el.value : '', km = Number(normDigits(raw));
+  if (raw === '' || !isFinite(km) || km < 0) return msg('bkErr-' + carId, 'اكتب عداد الاستلام بالكيلومتر', false);
+  if (km < (+car.km || 0)) return msg('bkErr-' + carId, 'العداد أقل من آخر عداد مسجل (' + fmtNum(car.km) + ' كم)', false);
+  const at = nowLocal();
+  S.logs.push({ id: uid(), carId, person: me, recvAt: at, recvKm: km, retAt: null, retKm: null, byEmp: currentEmp() });
+  if (km > (+car.km || 0)) setKm(car, km, 'من اللوحة');
+  kmOpenCar = null;
+  boardNote = 'استلمت ' + car.name;
+  commit();
+}
+
+// At the start of a month the car opens to the group that uses it now: that group receives it with the odometer it types, and the previous holder's custody ends here.
+function receiveFrom(carId) {
+  const car = carById(carId); if (!car) return;
+  const me = currentName();
+  if (!me) return msg('bkErr-' + carId, 'سجّل دخولك أولاً', false);
+  const open = S.logs.find(l => l.carId === carId && !l.retAt);
+  if (!open || holdsCar(open)) return msg('bkErr-' + carId, 'لا توجد سيارة تحتاج استلاماً منك', false);
+  const k = panelKm(car);
+  if (k.err) return msg('bkErr-' + carId, k.err, false);
+  if (k.km < (+open.recvKm || 0)) return msg('bkErr-' + carId, 'عداد الاستلام أقل من عداد استلام ' + open.person + ' (' + fmtNum(open.recvKm) + ' كم)', false);
+  const at = nowLocal();
+  open.retAt = at; open.retKm = k.km; open.retBy = currentEmp();
+  S.logs.push({ id: uid(), carId, person: me, recvAt: at, recvKm: k.km, retAt: null, retKm: null, byEmp: currentEmp() });
+  if (k.km > (+car.km || 0)) setKm(car, k.km, 'استلام');
+  kmOpenCar = null;
+  boardNote = 'استلمت ' + car.name + ' من ' + open.person;
+  commit();
+}
+
+// Shows a car's picture large, with its number under it.
+function openPic(carId) {
+  const car = carById(carId); if (!car) return;
+  $('picBody').innerHTML = (car.photo
+    ? `<img src="${esc(car.photo)}" alt="" style="display:block;max-width:90vw;max-height:70vh;object-fit:contain;margin:0 auto">`
+    : '<div class="muted">لا توجد صورة لهذه السيارة</div>') +
+    `<div style="font-size:22px;font-weight:bold;margin-top:10px">${esc(car.name)}</div>`;
+  $('picView').style.display = 'flex';
+}
+
+// Adds or removes one person from the admin or authorized list, using the pickers in the settings tab.
+// The signed-in admin cannot remove himself, and at least one admin always stays.
+function togglePick(kind, id, on) {
+  if (!id) return renderAll();
+  const admins = (S.admins || []).slice();
+  if (kind === 'admin') {
+    if (!on && id === currentEmp()) { msg('adminMsg', 'لا يمكن إزالة رقمك من المسؤولين', false); return renderAll(); }
+    if (!on && admins.length <= 1) { msg('adminMsg', 'يجب أن يبقى مسؤول واحد على الأقل', false); return renderAll(); }
+    S.admins = on ? [...new Set([...admins, id])] : admins.filter(x => x !== id);
+    msg('adminMsg', on ? 'أُضيف مسؤول' : 'أُزيل مسؤول', true);
+  } else {
+    if (admins.includes(id)) return renderAll();  // admins are authorized already
+    const list = (S.authorized || []).slice();
+    S.authorized = on ? [...new Set([...list, id])] : list.filter(x => x !== id);
+    msg('authMsg', on ? 'أُضيف مصرح له' : 'أُزيل مصرح له', true);
+  }
+  commit();
+}
+
+// Saves the admin staff numbers. Each must be on the staff list, and the signed-in person must stay an admin.
+// A typed staff number or full name becomes its staff number. Anything that matches nobody stays as typed, so it is reported.
+function staffNumberOf(text) {
+  const t = normDigits(String(text || '')).trim().replace(/\s+/g, ' ');
+  if (!t) return null;
+  const emp = S.empIds || {};
+  if (Object.values(emp).includes(t)) return t;
+  const key = t.toLowerCase();
+  const name = Object.keys(emp).find(n => n.trim().replace(/\s+/g, ' ').toLowerCase() === key);
+  return name ? emp[name] : null;
+}
+
+// Splits the admin or authorized box: one entry per line or comma, and several numbers may share a line.
+function staffIdsFrom(raw) {
+  const out = [];
+  String(raw || '').split(/[\n,،]+/).map(x => x.trim()).filter(Boolean).forEach(t => {
+    const digits = normDigits(t);
+    const parts = /^[\d\s]+$/.test(digits) ? digits.split(/\s+/) : [t];
+    parts.forEach(p => { const v = staffNumberOf(p) || p; if (!out.includes(v)) out.push(v); });
+  });
+  return out;
+}
+
+function saveAdmins(raw) {
+  const ids = staffIdsFrom(raw);
+  const known = Object.values(S.empIds || {});
+  const unknown = ids.filter(id => !known.includes(id));
+  if (unknown.length) { msg('adminMsg', 'أرقام غير موجودة في قائمة الموظفين: ' + unknown.join('، ') , false); renderAll(); return; }
+  if (!ids.includes(currentEmp())) { msg('adminMsg', 'أضف رقمك الوظيفي حتى لا تفقد صلاحية المسؤول', false); renderAll(); return; }
+  S.admins = ids;
+  msg('adminMsg', ids.length ? 'حُفظت قائمة المسؤولين' : 'أُفرغت القائمة، يرى الجميع كل التبويبات', true);
+  commit();
+}
+
+// Saves the authorized staff numbers. Each must be on the staff list.
+function saveAuthorized(raw) {
+  const ids = staffIdsFrom(raw);
+  const known = Object.values(S.empIds || {});
+  const unknown = ids.filter(id => !known.includes(id));
+  if (unknown.length) { msg('authMsg', 'أرقام غير موجودة في قائمة الموظفين: ' + unknown.join('، ') , false); renderAll(); return; }
+  S.authorized = ids;
+  msg('authMsg', ids.length ? 'حُفظت قائمة المصرح لهم' : 'أُفرغت القائمة', true);
+  commit();
+}
+
+// Monthly readings: every car's odometer is written together; nothing is saved unless all are complete.
+function saveMonthReadings() {
+  const cars = monthGateCars();
+  if (!cars.length) return;
+  if (!currentName()) return msg('mgateMsg', 'سجّل دخولك أولاً', false);
+  const vals = {}, missing = [], low = [];
+  cars.forEach(c => {
+    const v = {};
+    if (!monthReadingDone(c)) {
+      const raw = ($('mk-' + c.id) || {}).value || '';
+      v.km = Number(normDigits(raw));
+      if (raw.trim() === '' || !isFinite(v.km) || v.km < 0) missing.push(c.name + ' (العداد)');
+      else if (v.km < (+c.km || 0)) low.push(c.name);
+    }
+    const rawNs = ($('ns-' + c.id) || {}).value || '';
+    v.ns = Number(normDigits(rawNs));
+    if (rawNs.trim() === '' || !isFinite(v.ns) || v.ns <= 0) missing.push(c.name + ' (الصيانة القادمة)');
+    if (!c.photo) missing.push(c.name + ' (الصورة)');
+    vals[c.id] = v;
+  });
+  if (missing.length) return msg('mgateMsg', 'أكمل: ' + missing.join('، '), false);
+  if (low.length) return msg('mgateMsg', 'أقل من آخر عداد مسجل: ' + low.join('، ') + '. صحّحه أولاً.', false);
+  cars.forEach(c => {
+    const v = vals[c.id];
+    if (v.km !== undefined) setKm(c, v.km, MONTH_HOW);
+    const iv = +c.intervalKm || 0;
+    if (iv > 0) c.lastSvcKm = v.ns - iv;  // the next maintenance km is the last maintenance km plus the interval
+    c.nextSvcKm = v.ns;
+    c.nextSvcMonth = monthKey();
+  });
+  msg('mgateMsg', '', true);
+  monthGateOpen = false;
+  commit();
+}
+
+// Staff number entry: matched against the staff list, then remembered on this device.
+function login() {
+  const id = normDigits($('empInput').value).trim();
+  if (!id) return msg('gateMsg', 'اكتب رقمك الوظيفي', false);
+  if (!nameOfEmp(id)) return msg('gateMsg', 'الرقم غير موجود في قائمة القسم، راجع المسؤول', false);
+  if (!allowedHere(id)) return msg('gateMsg', 'هذا الحساب يُفتح من الهاتف فقط', false);
+  const dev = deviceId(), list = myDevices(id);
+  if (!list.includes(dev)) {
+    if (list.length >= maxDevices(id)) return msg('gateMsg', 'تجاوزت عدد الأجهزة المسموحة لهذا الحساب. اطلب من المسؤول إعادة تعيين الأجهزة.', false);
+    if (!S.devices) S.devices = {};
+    S.devices[id] = [...list, dev];
+  }
+  try { localStorage.setItem(EMP_KEY, id); } catch (e) {}
+  $('empInput').value = '';
+  msg('gateMsg', '', true);
+  commit();  // saves the device registration for everyone and redraws
+}
+
+// Admin: clears a person's registered devices, so he can sign in again from a new device.
+function resetDevices(id) {
+  if (!isAdmin()) return;
+  if (!S.devices) S.devices = {};
+  S.devices[id] = [];
+  msg('devMsg', 'أُعيد تعيين أجهزة ' + (nameOfEmp(id) || id) + '، يمكنه الدخول من جهاز جديد', true);
+  commit();
+}
+
+function logout() {
+  try { localStorage.removeItem(EMP_KEY); } catch (e) {}
+  $('lPerson').value = '';
+  renderAll();
+}
+
+// Renames a person wherever the current lists use the name: the staff list, the groups, the staff number and the standby roster.
+// Past records keep the name as it was written when they were made.
+function renamePerson(oldName, raw) {
+  const nn = raw.trim();
+  if (!nn || nn === oldName) { renderAll(); return; }
+  const taken = S.namesText.split('\n').map(x => x.trim()).includes(nn) || groupsList().some(g => g.includes(nn));
+  if (taken) { msg('staffMsg', 'الاسم ' + nn + ' موجود بالفعل', false); renderAll(); return; }
+  const fix = x => (x.trim() === oldName ? nn : x.trim());
+  S.namesText = S.namesText.split('\n').map(fix).join('\n');
+  S.groupsText = S.groupsText.split('\n').map(line => line.split(/\s*[+&]\s*/).map(fix).filter(Boolean).join(' + ')).join('\n');
+  if (S.empIds && S.empIds[oldName] !== undefined) { S.empIds[nn] = S.empIds[oldName]; delete S.empIds[oldName]; }
+  if (S.empMail && S.empMail[oldName] !== undefined) { S.empMail[nn] = S.empMail[oldName]; delete S.empMail[oldName]; }
+  S.roster.forEach(r => { if (r.person === oldName) r.person = nn; });
+  Object.keys(S.sbGroups || {}).forEach(k => { S.sbGroups[k] = S.sbGroups[k].map(x => (x === oldName ? nn : x)); });
+  msg('staffMsg', 'تم تغيير الاسم إلى ' + nn, true);
+  commit();
+}
+
+// Saves a staff number against a name; each number belongs to one person only.
+function setEmp(name, raw) {
+  const id = normDigits(raw).trim();
+  const other = id && Object.keys(S.empIds).find(n => n !== name && S.empIds[n] === id);
+  if (other) { msg('staffMsg', 'الرقم ' + id + ' مستخدم لـ ' + other, false); renderAll(); return; }
+  if (id) S.empIds[name] = id; else delete S.empIds[name];
+  commit();
+}
+
+// Saves the email against a name; empty clears it. The address must look like name@domain.
+function setMail(name, raw) {
+  const mail = String(raw || '').trim();
+  if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { msg('staffMsg', 'البريد الإلكتروني غير صحيح', false); renderAll(); return; }
+  if (!S.empMail) S.empMail = {};
+  if (mail) S.empMail[name] = mail; else delete S.empMail[name];
+  msg('staffMsg', mail ? 'تم حفظ البريد' : 'تم حذف البريد', true);
+  commit();
+}
+
+// Turns on notifications on this phone: asks permission, registers the service worker and saves this phone's push subscription in Supabase.
+// Authorized people and the group that uses a car get a push when it is near its maintenance date.
+const PUSH_PUBLIC_KEY = 'PUT_VAPID_PUBLIC_KEY_HERE';
+function pushKeyBytes(b64) {
+  const pad = '='.repeat((4 - b64.length % 4) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, c => c.charCodeAt(0));
+}
+
+async function askNotif() {
+  const me = currentEmp();
+  if (!me) return msg('fleetMsg', 'سجّل دخولك أولاً', false);
+  if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+    return msg('fleetMsg', 'هذا المتصفح لا يدعم الإشعارات على الخلفية. على الآيفون أضف الصفحة إلى الشاشة الرئيسية أولاً.', false);
+  }
+  if (PUSH_PUBLIC_KEY.startsWith('PUT_')) return msg('fleetMsg', 'الإشعارات غير مهيأة بعد', false);
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      $('notifBtn').textContent = 'الإشعارات غير مفعلة';
+      return msg('fleetMsg', 'لم تُسمح الإشعارات في المتصفح', false);
+    }
+    const reg = await navigator.serviceWorker.register('sw.js');
+    await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushKeyBytes(PUSH_PUBLIC_KEY) });
+    const j = sub.toJSON();
+    const res = await fetch(SB_URL + '/rest/v1/push_subs', {
+      method: 'POST',
+      headers: { apikey: SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ endpoint: j.endpoint, staff_no: me, name: currentName() || '', subscription: j })
+    });
+    if (res.ok || res.status === 409) {  // 409: this phone is already saved
+      $('notifBtn').textContent = 'الإشعارات مفعلة';
+      msg('fleetMsg', 'تم تفعيل الإشعارات على هذا الجهاز', true);
+    } else {
+      msg('fleetMsg', 'تعذّر حفظ الاشتراك في الخادم', false);
+    }
+  } catch (e) {
+    msg('fleetMsg', 'تعذّر تفعيل الإشعارات على هذا الجهاز', false);
+  }
+}
+
+function addNote() {
+  const carId = $('nCar').value, car = carById(carId), type = $('nType').value, text = $('nText').value.trim();
+  if (!car) return msg('nErr', 'اختر السيارة', false);
+  if (!type) return msg('nErr', 'اختر نوع الملاحظة', false);
+  S.notes.push({ id: uid(), carId, type, text, by: currentName(), byEmp: currentEmp(), at: nowLocal() });
+  $('nText').value = '';
+  msg('nErr', 'حُفظت الملاحظة على ' + car.name, true);
+  commit();
+}
+
+function delNote(id) {
+  const key = 'n:' + id;
+  if (armed !== key) { armed = key; renderNotes(); return; }  // first click arms, second deletes
+  armed = null;
+  S.notes = S.notes.filter(n => n.id !== id);
+  commit();
+}
+
+// ---- shared storage ----
+function setSync(text) { $('sync').textContent = text; }
+
+function saveDb() {
+  if (!dbDoc) return;
+  const j = JSON.stringify(S);
+  lastJson = j;
+  Promise.resolve()
+    .then(() => dbDoc.set(JSON.parse(j)))
+    .then(() => setSync('محفوظ ومشترك مع الفريق'))
+    .catch(() => setSync('تعذّر الحفظ المشترك، والنسخة محفوظة على هذا الجهاز'));
+}
+
+function unwrap(snap) {
+  if (!snap) return null;
+  if (typeof snap.data === 'function') return snap.data();
+  if (snap.exists === false || (typeof snap.exists === 'function' && !snap.exists())) return null;
+  return snap;
+}
+
+// Shared storage on Supabase: one row (id 'main') holds the whole fleet state as JSON.
+// The page reads it on start, checks its update time every 10 seconds, and writes the whole row on each save.
+const SB_URL = 'https://qxbtrkopehiigfksxgup.supabase.co';
+const SB_KEY = 'sb_publishable_N4RV3KzHUqbnp6cPgkmrVw_532c0vMb';
+const SB_ROW = SB_URL + '/rest/v1/fleet_state?id=eq.main';
+
+// Gives the same small interface the page used before: doc().get(), doc().set(data) and doc().onSnapshot(callback).
+function sbAdapter() {
+  let seen = null, timer = null, cb = null;
+  const getJson = async url => {
+    const res = await fetch(url, { headers: { apikey: SB_KEY }, cache: 'no-store' });
+    if (!res.ok) throw new Error('read ' + res.status);
+    return res.json();
+  };
+  const tick = async () => {
+    try {
+      if (!cb) return;
+      const [meta] = await getJson(SB_ROW + '&select=updated_at');
+      if (!meta || meta.updated_at === seen) return;
+      const [row] = await getJson(SB_ROW + '&select=data,updated_at');
+      if (!row) return;
+      seen = row.updated_at;
+      cb({ data: () => row.data });
+    } catch (e) {}
+  };
+  return {
+    doc() {
+      return {
+        async get() {
+          const [row] = await getJson(SB_ROW + '&select=data,updated_at');
+          if (!row) return null;
+          seen = row.updated_at;
+          return { data: () => row.data };
+        },
+        async set(obj) {
+          const res = await fetch(SB_ROW, {
+            method: 'PATCH',
+            headers: { apikey: SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+            body: JSON.stringify({ data: obj, updated_at: new Date().toISOString() })
+          });
+          if (!res.ok) throw new Error('save ' + res.status);
+        },
+        onSnapshot(fn) {
+          cb = fn;
+          clearInterval(timer);
+          timer = setInterval(tick, 10000);
+        }
+      };
+    }
+  };
+}
+
+async function initDb() {
+  try {
+    if (!SB_URL) { setSync('محفوظ على هذا الجهاز فقط'); return; }
+    const ns = sbAdapter();
+    if (!ns) { setSync('محفوظ على هذا الجهاز فقط'); return; }
+    dbDoc = ns.doc(DB_PATH);
+    setSync('محفوظ ومشترك مع الفريق');
+    const remote = unwrap(await dbDoc.get());
+    if (remote && remote.cars) {
+      S = normalize(remote);
+      lastJson = JSON.stringify(S);
+      saveLocal();
+      renderAll();
+    } else if (hasLocal) {
+      saveDb();
+    }
+    dbDoc.onSnapshot(s => {
+      const r = unwrap(s);
+      if (!r || !r.cars) return;
+      const j = JSON.stringify(normalize(r));
+      if (j === lastJson) return;
+      S = normalize(r);
+      lastJson = j;
+      saveLocal();
+      requestRender();
+    });
+  } catch (e) {
+    setSync('محفوظ على هذا الجهاز فقط');
+  }
+}
+
+// ---- event wiring ----
+document.addEventListener('click', e => {
+  const tab = e.target.closest('.tab');
+  if (tab) { showTab(tab.dataset.tab); return; }
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  switch (b.dataset.act) {
+    case 'notif': askNotif(); break;
+    case 'devReset': resetDevices(b.dataset.id); break;
+    case 'genGroups': genGroups(); break;
+    case 'svc': recordService(b.dataset.car); break;
+    case 'lAdd': addLog(); break;
+    case 'ret': returnLog(b.dataset.id); break;
+    case 'delLog': delLog(b.dataset.id); break;
+    case 'sbAdd': addRoster(); break;
+    case 'sbImport': importRosterRows(); break;
+    case 'carsImport': importCars(); break;
+    case 'svcImport': importSvc(); break;
+    case 'staffImport': importStaff(); break;
+    case 'logImport': importLogs(); break;
+    case 'noteAdd': addNote(); break;
+    case 'noteImport': importNotes(); break;
+    case 'delNote': delNote(b.dataset.id); break;
+    case 'delRoster': S.roster = S.roster.filter(r => r.id !== b.dataset.id); commit(); break;
+    case 'photoClear': clearPhoto(b.dataset.car); break;
+    case 'login': login(); break;
+    case 'logout': logout(); break;
+    case 'monthSave': saveMonthReadings(); break;
+    case 'kmOpen': kmOpenCar = kmOpenCar === b.dataset.car ? null : b.dataset.car; renderBoard(); break;
+    case 'kmSave': saveBoardKm(b.dataset.car); break;
+    case 'maintSave': saveMaint(b.dataset.car); break;
+    case 'hoTo': handoverCar(b.dataset.car, b.dataset.name); break;
+    case 'hoAny': { const el = $('hoName-' + b.dataset.car); handoverCar(b.dataset.car, el ? el.value.trim() : ''); break; }
+    case 'recvFrom': receiveFrom(b.dataset.car); break;
+    case 'recv': receiveCar(b.dataset.car); break;
+    case 'picOpen': openPic(b.dataset.car); break;
+    case 'picClose': $('picView').style.display = 'none'; break;
+    case 'openMonthGate': monthGateOpen = true; renderAll(); break;
+    case 'closeMonthGate': monthGateOpen = false; renderAll(); break;
+  }
+});
+
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.field && t.dataset.car) { handleCarField(t); return; }
+  if (t.dataset && t.dataset.noteToggle) { const box = $(t.dataset.noteToggle); if (box) box.style.display = t.checked ? '' : 'none'; return; }
+  if (t.dataset && t.dataset.grp !== undefined) { setMember(+t.dataset.grp, +t.dataset.slot, t.value); return; }
+  if (t.dataset && t.dataset.photo !== undefined) { handlePhoto(t); return; }
+  if (t.dataset && t.dataset.rename !== undefined) { renamePerson(t.dataset.rename, t.value); return; }
+  if (t.dataset && t.dataset.emp !== undefined) { setEmp(t.dataset.emp, t.value); return; }
+  if (t.dataset && t.dataset.mail !== undefined) { setMail(t.dataset.mail, t.value); return; }
+  if (t.dataset && t.dataset.pick !== undefined) { togglePick(t.dataset.pick, t.dataset.pid, t.checked); return; }
+  switch (t.id) {
+    case 'namesInput': S.namesText = t.value; commit(); break;
+    case 'groupsInput': {
+      const err = checkGroups(t.value);
+      if (err) { msg('staffMsg', err, false); t.value = S.groupsText; break; }
+      S.groupsText = t.value; commit(); break;
+    }
+    case 'pmStart': S.settings.pmStart = t.value; commit(); break;
+    case 'pmMonths': S.settings.pmMonths = Math.min(36, Math.max(1, parseInt(t.value, 10) || 12)); commit(); break;
+    case 'groupMode': S.settings.mode = t.value; commit(); break;
+    case 'lCar': previewReceipt(); break;
+    case 'sbCar': renderShells(); break;
+  }
+});
+
+// Live preview while the receiver types the odometer or the name.
+document.addEventListener('input', e => {
+  if (e.target.id === 'lRecvKm') previewReceipt();
+  if (e.target.id === 'lPerson') renderMonth();
+});
+
+// ---- startup ----
+(function boot() {
+  const local = loadLocal();
+  hasLocal = !!local;
+  S = local || normalize(null);
+  $('sbDate').value = todayISO();
+  $('lRecvAt').value = nowLocal();
+  if (!('Notification' in window)) $('notifBtn').style.display = 'none';
+  else if (Notification.permission === 'granted') $('notifBtn').textContent = 'الإشعارات مفعلة';
+  renderAll();
+  lastJson = JSON.stringify(S);
+  initDb();
+})();
