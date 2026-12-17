@@ -658,7 +658,7 @@ function renderBoard() {
     const mySbText = mySb.length ? mySb.map(c => `<b>${esc(c.name)}</b>`).join('، ') : '<span class="muted">لا توجد</span>';
     const myHeld = held.filter(c => S.logs.some(l => l.carId === c.id && !l.retAt && holdsCar(l) && String(l.person).includes(me)));
     const heldText = myHeld.length ? myHeld.map(c => `<b>${esc(c.name)}</b>`).join('، ') : '<span class="muted">لا توجد سيارة مستلمة منك</span>';
-    mineCard = `<div class="mine-card"><div class="mine-title">مرحباً ${esc(me)}</div>` +
+    mineCard = `<div class="mine-card"><div class="mine-title">أهلاً بك الأستاذ ${esc(me)}${(S.titles || {})[currentEmp()] ? "، " + esc(S.titles[currentEmp()]) : ""}</div>` +
       `<div class="mine-grid">` +
       `<div><span class="muted">مجموعتي</span><div>${myGroup}</div></div>` +
       `<div><span class="muted">سيارة PM هذا الشهر</span><div>${myPm}</div></div>` +

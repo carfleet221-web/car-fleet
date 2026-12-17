@@ -74,6 +74,7 @@ b.autinIds = d.autinIds && typeof d.autinIds === 'object' ? d.autinIds : {};
   b.devices = d.devices && typeof d.devices === 'object' ? d.devices : {};
 b.devKinds = d.devKinds && typeof d.devKinds === 'object' ? d.devKinds : {};
 b.viewers = Array.isArray(d.viewers) ? d.viewers.map(String) : [];
+b.titles = d.titles && typeof d.titles === 'object' ? d.titles : {};  // staff number -> role shown in the greeting, e.g. TL مشرف الفريق
 b.owner = typeof d.owner === 'string' ? d.owner : '';
   b.phones = d.phones && typeof d.phones === 'object' ? d.phones : {};
   return b;
