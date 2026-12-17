@@ -42,13 +42,12 @@
     <div class="err" id="gateMsg"></div>
   </div>
 </div>
-<div id="notifGate" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);align-items:center;justify-content:center;z-index:60;padding:16px">
-  <div class="card" style="max-width:420px;width:100%">
-    <h2>الإشعارات إلزامية</h2>
-    <p class="muted" style="margin:0 0 10px">لا يُستخدم التطبيق على هذا الجهاز قبل تفعيل الإشعارات. اضغط الزر الأخضر ثم اختر "سماح" في نافذة المتصفح. على الآيفون: أضف التطبيق إلى الشاشة الرئيسية أولاً.</p>
+<div id="notifGate" style="display:none;position:fixed;top:0;left:0;right:0;z-index:60;background:#fef2f2;border-bottom:2px solid #dc2626;padding:10px 14px;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 2px 8px rgba(0,0,0,.15)">
+  <div style="flex:1;min-width:200px;font-size:14px;line-height:1.6;color:#991b1b">
+    <b>يجب تفعيل الإشعارات</b> لتصلك تنبيهات الصيانة. اضغط الزر ثم اختر "سماح" في نافذة المتصفح. على الآيفون أضف التطبيق إلى الشاشة الرئيسية أولاً.
     <div class="err" id="notifMsg"></div>
-    <button class="btn" style="background:#15803d;width:100%;padding:14px" data-act="enableNotif">تفعيل الإشعارات الآن</button>
   </div>
+  <button class="btn" style="background:#dc2626;border-color:#dc2626;color:#fff" data-act="enableNotif">يجب تفعيل الإشعارات</button>
 </div>
 <div id="mgate" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);align-items:center;justify-content:center;z-index:45;padding:16px">
   <div class="card" style="max-width:420px;width:100%;max-height:90vh;overflow:auto">
