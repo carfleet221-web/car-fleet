@@ -318,10 +318,10 @@ function renderSb() {
     html += '<div class="card muted">لم تُضف المناوبات بعد. الصق الجدول في الأعلى أو أضف يدوياً.</div>';
   } else {
     html += '<div class="row" style="margin-bottom:8px"><button class="btn light sm" data-act="clearRoster">حذف كل الأشخاص من المناوبة</button></div>';
-    html += '<div class="tbl"><table><thead><tr><th>التاريخ</th><th>الموظف</th><th>السيارة</th><th></th></tr></thead><tbody>';
+    html += '<div class="tbl"><table><thead><tr><th>التاريخ</th><th>الموظف</th><th>الحالة</th><th>السيارة</th><th></th></tr></thead><tbody>';
     rows.forEach(r => {
       const c = carById(r.carId);
-      html += `<tr class="${r.date === t ? 'cur' : ''}"><td>${esc(fmtDate(parseISO(r.date)))}</td><td class="wrap">${pn(r.person)}</td><td>${esc(c ? c.name : 'غير محددة')}</td><td><button class="btn light sm" data-act="delRoster" data-id="${esc(r.id)}">حذف</button></td></tr>`;
+      html += `<tr class="${r.date === t ? 'cur' : ''}"><td>${esc(fmtDate(parseISO(r.date)))}</td><td class="wrap">${pn(r.person)}</td><td>${rosterKind(r)}</td><td>${esc(c ? c.name : 'غير محددة')}</td><td><button class="btn light sm" data-act="delRoster" data-id="${esc(r.id)}">حذف</button></td></tr>`;
     });
     html += '</tbody></table></div>';
   }
@@ -602,8 +602,11 @@ const shortGroup = g => g.map(shortName).join(' + ');
 // Who is on standby duty for a car on a day: a roster row for that car, or a row without a car for a person in its group.
 function dutyFor(car, date) {
   const grp = (S.sbGroups || {})[car.id] || [];
-  return (S.roster || []).find(r => r.date === date && (r.carId === car.id || (!r.carId && grp.includes(r.person)))) || null;
+  const rs = (S.roster || []).filter(r => r.date === date && (r.carId === car.id || (!r.carId && grp.includes(r.person))));
+  return rs.find(r => r.kind !== 'packup') || rs[0] || null;
 }
+// Standby (S) or Packup (P); rows saved before this change count as standby.
+const rosterKind = r => (r && r.kind === 'packup' ? 'Packup' : 'Standby');
 
 // One car as the board shows it: photo, name, the maintenance light with its progress bar, the holder, and the odometer status.
 function carBlock(car, mine) {
@@ -628,7 +631,7 @@ function carBlock(car, mine) {
   let dutyLine = '';
   if (car.type !== 'PM') {
     const duty = dutyFor(car, todayISO()), grp = (S.sbGroups || {})[car.id] || [];
-    dutyLine = `<div class="duty-line">المناوب اليوم: <b>${duty ? pn(duty.person, shortName(duty.person)) : 'غير مسند'}</b></div>` +
+    dutyLine = `<div class="duty-line">المناوب اليوم: <b>${duty ? pn(duty.person, shortName(duty.person)) + ' <span class="muted">(' + rosterKind(duty) + ')</span>' : 'غير مسند'}</b></div>` +
       `<div class="cc-line muted">الفريق: ${grp.length} أفراد</div>`;
   }
   const dis = 'disabled style="opacity:.45"';

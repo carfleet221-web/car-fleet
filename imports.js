@@ -204,7 +204,7 @@ function importRosterExcel() {
         if (i <= hdr) return;
         const raw = String(r[0] || '').trim();
         if (!raw) return;
-        const marks = Object.keys(dayCol).filter(c => String(r[c]).trim().toUpperCase() === 'S');
+        const marks = Object.keys(dayCol).filter(c => ['S', 'P'].includes(String(r[c]).trim().toUpperCase()));
         if (!marks.length) return;
         const person = matchStaffName(raw, appNames);
         if (!person) { unmatched.push(raw); return; }
@@ -212,10 +212,11 @@ function importRosterExcel() {
           const date = ym[1] + '-' + ym[2] + '-' + String(dayCol[c]).padStart(2, '0');
           let cid = carId;
           if (!cid) { const own = sbs.filter(s => ((S.sbGroups || {})[s.id] || []).includes(person)); if (own.length === 1) cid = own[0].id; }
-          out.push({ id: uid(), date, person, carId: cid, src: key });
+          const code = String(r[c]).trim().toUpperCase();
+          out.push({ id: uid(), date, person, carId: cid, src: key, kind: code === 'P' ? 'packup' : 'standby' });
         });
       });
-      if (!out.length) return msg('sbImportMsg', 'لم أجد أي يوم مناوبة (S)' + (unmatched.length ? '. أسماء لم تُطابق: ' + unmatched.join('، ') : ''), false);
+      if (!out.length) return msg('sbImportMsg', 'لم أجد أي يوم مناوبة (S أو P)' + (unmatched.length ? '. أسماء لم تُطابق: ' + unmatched.join('، ') : ''), false);
       const replaceAll = $('sbReplace').checked;
       S.roster = onePerDay((replaceAll ? [] : S.roster.filter(r => r.src !== key)).concat(out));
       S.rosterFiles = (replaceAll ? [] : (S.rosterFiles || []).filter(x => x.key !== key))
