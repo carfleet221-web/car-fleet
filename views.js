@@ -315,7 +315,7 @@ function renderSb() {
     html += '<div class="tbl"><table><thead><tr><th>التاريخ</th><th>الموظف</th><th>السيارة</th><th></th></tr></thead><tbody>';
     rows.forEach(r => {
       const c = carById(r.carId);
-      html += `<tr class="${r.date === t ? 'cur' : ''}"><td>${esc(fmtDate(parseISO(r.date)))}</td><td class="wrap">${esc(r.person)}</td><td>${esc(c ? c.name : 'غير محددة')}</td><td><button class="btn light sm" data-act="delRoster" data-id="${esc(r.id)}">حذف</button></td></tr>`;
+      html += `<tr class="${r.date === t ? 'cur' : ''}"><td>${esc(fmtDate(parseISO(r.date)))}</td><td class="wrap">${pn(r.person)}</td><td>${esc(c ? c.name : 'غير محددة')}</td><td><button class="btn light sm" data-act="delRoster" data-id="${esc(r.id)}">حذف</button></td></tr>`;
     });
     html += '</tbody></table></div>';
   }
