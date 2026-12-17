@@ -99,6 +99,19 @@ function notifyOnce(items) {
   } catch (e) {}
 }
 
+// The group that uses a car this month (PM rotation, or the standby team), and who holds it now.
+function groupNow(car) {
+  if (car.type !== 'PM') { const g = (S.sbGroups || {})[car.id] || []; return g.length ? glabel(g) : 'بدون فريق احتياط'; }
+  const pm = buildPm(), now = new Date();
+  const row = pm.rows.find(r => r.d.getFullYear() === now.getFullYear() && r.d.getMonth() === now.getMonth());
+  const cell = row && row.cells.find(x => x.car.id === car.id);
+  return cell && cell.group >= 0 && pm.groups[cell.group] ? glabel(pm.groups[cell.group]) : 'غير مرتبطة بمجموعة هذا الشهر';
+}
+function userNow(car) {
+  const open = S.logs.find(l => l.carId === car.id && !l.retAt);
+  return open ? open.person : 'لا أحد، السيارة في الموقف';
+}
+
 function renderAlerts() {
   const items = S.cars.map(c => ({ c, st: carStatus(c) }))
     .filter(x => x.st.status !== 'ok')
@@ -115,7 +128,9 @@ function renderAlerts() {
       const txt = s.status === 'over'
         ? 'تجاوزت موعد الصيانة، يجب إجراؤها الآن'
         : `موعدها ${fmtDate(s.nextDate)} (بعد ${fmtNum(s.daysLeft)} يوم، ${s.reason === 'km' ? 'بسبب العداد' : 'بسبب المدة'})`;
-      return `<div style="margin-top:4px">${esc(x.c.name)}: ${txt}</div>`;
+      return `<div style="margin-top:6px"><strong>${esc(x.c.name)}</strong>: ${txt}` +
+        `<div>المجموعة: ${esc(groupNow(x.c))} · المستخدم الآن: ${esc(userNow(x.c))}</div>` +
+        `<div>المتبقي للصيانة: ${fmtNum(Math.max(0, s.kmLeft))} كم أو ${fmtNum(Math.max(0, s.daysLeft))} يوم</div></div>`;
     }).join('') + '</div>';
   notifyOnce(items);
 }
@@ -547,7 +562,7 @@ function carPanel(car, open) {
   </div>`;
 }
 
-// One car as the board shows it: picture, name, the maintenance light, and whether this month's reading is written.
+// One car as the board shows it: photo, name, the maintenance light with its progress bar, the holder, and the odometer status.
 function carBlock(car, mine) {
   const L = carLight(car, car.km);
   const left = L.left >= 0 ? 'المتبقي ' + fmtNum(L.left) + ' كم' : 'تجاوزت الفترة بـ ' + fmtNum(-L.left) + ' كم';
@@ -556,26 +571,26 @@ function carBlock(car, mine) {
     ? `<div style="background:#e8f5e9;color:#2e7d32;font-weight:bold;border-radius:8px;padding:4px 10px">المستلم: ${open.person.split(/\s*[+&]\s*/).map(x => nameTag(x.trim())).join(' + ')}</div>`
     : '<div class="muted">غير مستلمة حالياً</div>';
   const photo = car.photo
-    ? `<img src="${esc(car.photo)}" alt="" style="width:110px;height:76px;object-fit:contain;display:block">`
-    : '<div class="muted" style="width:110px;height:76px;display:flex;align-items:center;justify-content:center;font-size:12px;border:1px dashed var(--line);border-radius:8px">بدون صورة</div>';
+    ? `<img src="${esc(car.photo)}" alt="">`
+    : `<span class="cc-noimg">بدون صورة</span>`;
   const reading = monthReadingDone(car)
-    ? `<div class="muted">عداد هذا الشهر: <span class="num">${fmtNum(car.km)}</span> كم</div>`
-    : '<div style="color:#c62828;font-weight:bold">لم يُكتب عداد هذا الشهر</div>';
+    ? `<div class="cc-line muted">عداد هذا الشهر: <span class="num">${fmtNum(car.km)}</span> كم</div>`
+    : '<div class="cc-line" style="color:#c62828;font-weight:bold">لم يُكتب عداد هذا الشهر</div>';
   const kmForm = kmOpenCar !== car.id ? '' : (mine ? carPanel(car, open) : kmOnlyPanel(car));
-  return `<div style="display:flex;gap:10px;align-items:center;text-align:right">
-    <div data-act="picOpen" data-car="${esc(car.id)}" style="flex:none;cursor:zoom-in" title="اضغط لعرض الصورة والرقم">${photo}</div>
-    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
-      <div><b>${esc(car.name)}</b> <span class="muted">${car.type === 'PM' ? 'PM' : 'Standby'}</span></div>
-      ${holder}
-      <div>${L.icon} <b style="color:${L.color}">${L.pct.toFixed(0)}%</b> <span class="muted">${left}</span></div>
-      ${reading}
-      ${currentName() ? `<button class="btn light sm" data-act="kmOpen" data-car="${esc(car.id)}" style="align-self:flex-start">${kmOpenCar === car.id ? 'إخفاء' : (mine ? 'عداد وصيانة وتسليم' : 'إدخال العداد')}</button>` : ''}
+  const act = currentName() ? `<button class="btn light sm" data-act="kmOpen" data-car="${esc(car.id)}">${kmOpenCar === car.id ? 'إخفاء' : (mine ? 'عداد وصيانة وتسليم' : 'إدخال العداد')}</button>` : '';
+  return `<div class="cc-photo" data-act="picOpen" data-car="${esc(car.id)}" title="اضغط لعرض الصورة والرقم">${photo}</div>
+    <div class="gr-main">
+      <div class="cc-name">${esc(car.name)} <span class="muted" style="font-size:13px;font-weight:400">${car.type === 'PM' ? 'PM' : 'Standby'}</span></div>
+      <div><span class="cc-pill" style="border-color:${L.color};color:${L.color}">${L.icon} ${L.pct.toFixed(0)}%</span></div>
+      <div class="cc-bar"><i style="width:${Math.min(100, Math.max(0, L.pct)).toFixed(0)}%;background:${L.color}"></i></div>
+      <div class="cc-line muted">${left}</div>
     </div>
-  </div>
-  ${kmForm}`;
+    <div class="gr-info">${holder}${reading}</div>
+    <div class="gr-act">${act}</div>
+    ${kmForm ? `<div class="gr-form">${kmForm}</div>` : ''}`;
 }
 
-// The simple main screen: each group with the car it uses this month, and the standby cars below.
+// The main board: a summary strip, then each group with its car this month, then the standby cars.
 function renderBoard() {
   const out = $('boardOut');
   if (!out) return;
@@ -584,28 +599,39 @@ function renderBoard() {
   const row = pm.rows.find(r => r.d.getFullYear() * 12 + r.d.getMonth() === curKey);
   const held = S.logs.filter(l => !l.retAt && holdsCar(l)).map(l => carById(l.carId)).filter(Boolean);
   const mineIds = myCarIds(pm, row);
+  const sb = sbCars();
+  const pmShown = row ? row.cells.map(x => x.car) : [];
+  const all = pmShown.concat(sb);
+  const due = all.filter(c => carStatus(c).status !== 'ok').length;
   const note = boardNote ? `<div class="banner info">${esc(boardNote)}</div>` : '';
   boardNote = '';
   let h = note + (held.length ? `<div class="banner info">السيارة المستلمة منك أو من مجموعتك: <b>${held.map(c => esc(c.name)).join('، ')}</b>. اضغط على السيارة لكتابة عدادها.</div>` : '') +
+    `<div class="sum-strip">` +
+    `<div class="sum-tile"><b>${fmtNum(pm.groups.length)}</b><span>المجموعات</span></div>` +
+    `<div class="sum-tile"><b>${fmtNum(pmShown.length)}</b><span>سيارات PM هذا الشهر</span></div>` +
+    `<div class="sum-tile"><b>${fmtNum(sb.length)}</b><span>سيارات احتياط</span></div>` +
+    `<div class="sum-tile"><b style="color:${due ? 'var(--bad)' : 'var(--ok)'}">${fmtNum(due)}</b><span>تحتاج صيانة قريباً</span></div>` +
+    `<div class="sum-tile"><b>${fmtNum(held.length)}</b><span>مستلمة الآن</span></div>` +
+    `</div>` +
     `<div class="card"><h2>لوحة شهر ${esc(fmtMonth(now))}</h2>` +
     '<p class="muted" style="margin:0 0 10px">الإضاءة: 🟢 حتى 50% من فترة الصيانة · 🟠 من 51% إلى 80% · 🔴 من 81% إلى 100% · 😠 بعد 100%</p>';
   if (row && pm.groups.length) {
-    h += '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">';
+    h += '<div class="gr-list">';
     pm.groups.forEach((g, gi) => {
       const cell = row.cells.find(x => x.group === gi);
-      h += `<div class="card" style="text-align:center"><div class="muted" style="margin-bottom:8px">${groupTag(g)}</div>` +
-        (cell ? carBlock(cell.car, mineIds.has(cell.car.id)) : '<div class="muted">بدون سيارة هذا الشهر</div>') + '</div>';
+      h += `<div class="gr-row"><div class="gr-label">${groupTag(g)}</div>` +
+        (cell ? carBlock(cell.car, mineIds.has(cell.car.id)) : '<div class="muted" style="grid-column:2/-1">بدون سيارة هذا الشهر</div>') + '</div>';
     });
     h += '</div>';
   } else {
     h += '<div class="muted">لم تُضف المجموعات بعد.</div>';
   }
-  const sb = sbCars();
+  h += '</div>';
   if (sb.length) {
-    h += '<h2 style="margin-top:16px">السيارات الاحتياطية (Standby)</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">' +
-      sb.map(c => `<div class="card" style="text-align:center">${carBlock(c, mineIds.has(c.id))}</div>`).join('') + '</div>';
+    h += '<h2 style="margin-top:14px">السيارات الاحتياطية (Standby)</h2><div class="gr-list">' +
+      sb.map(c => `<div class="gr-row"><div class="gr-label">احتياط</div>${carBlock(c, mineIds.has(c.id))}</div>`).join('') + '</div>';
   }
-  out.innerHTML = h + '</div>';
+  out.innerHTML = h;
 }
 
 // At the start of each month every car's odometer must be written before the app opens for a signed-in person.
@@ -634,8 +660,23 @@ function renderSettings() {
   if (out) out.innerHTML = carTable(sortedCars());
 }
 
+// Admin card: how many devices each person has registered, and a button to reset them.
+function renderDevices() {
+  const out = $('devOut');
+  if (!out) return;
+  const names = staffNameList();
+  if (!names.length) { out.innerHTML = ''; return; }
+  out.innerHTML = '<div class="tbl"><table><thead><tr><th>الاسم</th><th>الأجهزة المسجلة</th><th></th></tr></thead><tbody>' +
+    names.map(n => {
+      const id = (S.empIds || {})[n] || '';
+      const list = myDevices(id), max = isPrivileged(id) ? 2 : 1;
+      return `<tr><td>${esc(n)}</td><td>${list.length} من ${max}</td><td>${id && list.length ? `<button class="btn light sm" data-act="devReset" data-id="${esc(id)}">إعادة تعيين</button>` : ''}</td><td><input data-phone="${esc(n)}" value="${esc(phone)}" inputmode="tel" placeholder="968xxxxxxxx" style="width:140px"></td></tr>`;
+    }).join('') + '</tbody></table></div>';
+}
+
 function renderAll() {
   renderShells();
+  renderDevices();
   renderAlerts();
   renderFleet();
   renderPm();

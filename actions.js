@@ -15,6 +15,10 @@ function requestRender() {
 }
 document.addEventListener('focusout', () => { if (pending) { pending = false; setTimeout(renderAll, 60); } });
 
+// A car's first odometer reading must come with its photo.
+const needsFirstPhoto = car => !car.photo && !(S.kmLog || []).some(r => r.carId === car.id);
+const PHOTO_FIRST_MSG = 'أضف صورة السيارة أولاً من جدول السيارات، ثم سجّل عدادها.';
+
 function handleCarField(t) {
   const car = carById(t.dataset.car); if (!car) return;
   const f = t.dataset.field, v = normDigits(t.value).trim();
@@ -24,7 +28,10 @@ function handleCarField(t) {
   else if (f === 'maintDate') { car.maintDate = parseISO(v) ? v : ''; }
   else if (f === 'maintPlace') { car.maintPlace = v; }
   else if (f === 'maintPhone') { car.maintPhone = v; }
-  else if (f === 'km') { if (v !== '' && isFinite(Number(v)) && Number(v) >= 0) setKm(car, Number(v), 'يدوياً'); }
+  else if (f === 'km') {
+    if (needsFirstPhoto(car)) { msg('fleetMsg', PHOTO_FIRST_MSG + ' (' + car.name + ')', false); renderAll(); return; }
+    if (v !== '' && isFinite(Number(v)) && Number(v) >= 0) setKm(car, Number(v), 'يدوياً');
+  }
   else if (v !== '' && isFinite(Number(v)) && Number(v) >= 0) { car[f] = Number(v); }
   commit();
 }
@@ -401,6 +408,8 @@ function saveMonthReadings() {
     else vals[c.id] = v;
   });
   if (blank.length) return msg('mgateMsg', 'اكتب عداد كل سيارة أولاً. الناقص: ' + blank.join('، ') , false);
+  const noPhoto = cars.filter(needsFirstPhoto);
+  if (noPhoto.length) return msg('mgateMsg', PHOTO_FIRST_MSG + ' الناقصة: ' + noPhoto.map(c => c.name).join('، '), false);
   const low = cars.filter(c => vals[c.id] < (+c.km || 0));
   if (low.length) return msg('mgateMsg', 'أقل من آخر عداد مسجل: ' + low.map(c => c.name).join('، ') + '. صحّحه أولاً.', false);
   cars.forEach(c => setKm(c, vals[c.id], MONTH_HOW));
@@ -414,10 +423,26 @@ function login() {
   const id = normDigits($('empInput').value).trim();
   if (!id) return msg('gateMsg', 'اكتب رقمك الوظيفي', false);
   if (!nameOfEmp(id)) return msg('gateMsg', 'الرقم غير موجود في قائمة القسم، راجع المسؤول', false);
+  if (!allowedHere(id)) return msg('gateMsg', 'هذا الحساب يُفتح من الهاتف فقط', false);
+  const dev = deviceId(), list = myDevices(id);
+  if (!list.includes(dev)) {
+    if (list.length >= maxDevices(id)) return msg('gateMsg', 'تجاوزت عدد الأجهزة المسموحة لهذا الحساب. اطلب من المسؤول إعادة تعيين الأجهزة.', false);
+    if (!S.devices) S.devices = {};
+    S.devices[id] = [...list, dev];
+  }
   try { localStorage.setItem(EMP_KEY, id); } catch (e) {}
   $('empInput').value = '';
   msg('gateMsg', '', true);
-  renderAll();
+  commit();  // saves the device registration for everyone and redraws
+}
+
+// Admin: clears a person's registered devices, so he can sign in again from a new device.
+function resetDevices(id) {
+  if (!isAdmin()) return;
+  if (!S.devices) S.devices = {};
+  S.devices[id] = [];
+  msg('devMsg', 'أُعيد تعيين أجهزة ' + (nameOfEmp(id) || id) + '، يمكنه الدخول من جهاز جديد', true);
+  commit();
 }
 
 function logout() {
@@ -463,14 +488,46 @@ function setMail(name, raw) {
   commit();
 }
 
-function askNotif() {
+// Turns on notifications on this phone: asks permission, registers the service worker and saves this phone's push subscription in Supabase.
+// Authorized people and the group that uses a car get a push when it is near its maintenance date.
+const PUSH_PUBLIC_KEY = 'PUT_VAPID_PUBLIC_KEY_HERE';
+function pushKeyBytes(b64) {
+  const pad = '='.repeat((4 - b64.length % 4) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, c => c.charCodeAt(0));
+}
+
+async function askNotif() {
+  const me = currentEmp();
+  if (!me) return msg('fleetMsg', 'سجّل دخولك أولاً', false);
+  if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+    return msg('fleetMsg', 'هذا المتصفح لا يدعم الإشعارات على الخلفية. على الآيفون أضف الصفحة إلى الشاشة الرئيسية أولاً.', false);
+  }
+  if (PUSH_PUBLIC_KEY.startsWith('PUT_')) return msg('fleetMsg', 'الإشعارات غير مهيأة بعد', false);
   try {
-    if (!('Notification' in window)) { msg('fleetMsg', 'المتصفح لا يدعم الإشعارات، ستظهر التنبيهات داخل الصفحة.', false); return; }
-    Promise.resolve(Notification.requestPermission()).then(p => {
-      $('notifBtn').textContent = p === 'granted' ? 'الإشعارات مفعلة' : 'الإشعارات غير مفعلة';
-    }).catch(() => {});
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      $('notifBtn').textContent = 'الإشعارات غير مفعلة';
+      return msg('fleetMsg', 'لم تُسمح الإشعارات في المتصفح', false);
+    }
+    const reg = await navigator.serviceWorker.register('sw.js');
+    await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pushKeyBytes(PUSH_PUBLIC_KEY) });
+    const j = sub.toJSON();
+    const res = await fetch(SB_URL + '/rest/v1/push_subs', {
+      method: 'POST',
+      headers: { apikey: SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ endpoint: j.endpoint, staff_no: me, name: currentName() || '', subscription: j })
+    });
+    if (res.ok || res.status === 409) {  // 409: this phone is already saved
+      $('notifBtn').textContent = 'الإشعارات مفعلة';
+      msg('fleetMsg', 'تم تفعيل الإشعارات على هذا الجهاز', true);
+    } else {
+      msg('fleetMsg', 'تعذّر حفظ الاشتراك في الخادم', false);
+    }
   } catch (e) {
-    msg('fleetMsg', 'تعذّر تفعيل الإشعارات في هذا العرض، ستظهر التنبيهات داخل الصفحة.', false);
+    msg('fleetMsg', 'تعذّر تفعيل الإشعارات على هذا الجهاز', false);
   }
 }
 
@@ -603,6 +660,7 @@ document.addEventListener('click', e => {
   if (!b) return;
   switch (b.dataset.act) {
     case 'notif': askNotif(); break;
+    case 'devReset': resetDevices(b.dataset.id); break;
     case 'genGroups': genGroups(); break;
     case 'svc': recordService(b.dataset.car); break;
     case 'lAdd': addLog(); break;

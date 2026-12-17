@@ -71,6 +71,8 @@ function normalize(d) {
   b.admins = Array.isArray(d.admins) ? d.admins.map(String) : [];
   b.authorized = Array.isArray(d.authorized) ? d.authorized.map(String) : [];
 b.autinIds = d.autinIds && typeof d.autinIds === 'object' ? d.autinIds : {};
+  b.devices = d.devices && typeof d.devices === 'object' ? d.devices : {};
+  b.phones = d.phones && typeof d.phones === 'object' ? d.phones : {};
   return b;
 }
 
@@ -103,10 +105,26 @@ const glabel = g => g.join(' + ');
 // Employee identity: the staff number is typed once on each device and matched against S.empIds (name -> number).
 const EMP_KEY = 'fleet-me';
 const nameOfEmp = id => Object.keys((S && S.empIds) || {}).find(n => S.empIds[n] === id) || '';
+// Devices: each person may open the app from a limited number of devices (kept in S.devices, shared).
+// Admins and authorized people: 2 devices (phone and computer). Everyone else: 1 device, a phone only.
+const DEV_KEY = 'fleet-device';
+const deviceId = () => {
+  try {
+    let d = localStorage.getItem(DEV_KEY);
+    if (!d) { d = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2)); localStorage.setItem(DEV_KEY, d); }
+    return d;
+  } catch (e) { return 'no-storage'; }
+};
+const isPhoneDevice = () => /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent || '');
+const isPrivileged = id => !(S.admins || []).length || (S.admins || []).includes(id) || (S.authorized || []).includes(id);  // no admins yet: everyone is privileged, as isAdmin does
+const maxDevices = id => (isPrivileged(id) ? 2 : 1);
+const allowedHere = id => isPrivileged(id) || isPhoneDevice();
+const myDevices = id => ((S.devices || {})[id] || []);
+const deviceRegistered = id => myDevices(id).includes(deviceId());
 const currentEmp = () => {
   let id = '';
   try { id = localStorage.getItem(EMP_KEY) || ''; } catch (e) {}
-  return id && nameOfEmp(id) ? id : '';
+  return id && nameOfEmp(id) && deviceRegistered(id) ? id : '';
 };
 const currentName = () => nameOfEmp(currentEmp());
 // Email of a person, kept by name in S.empMail next to the staff number.
