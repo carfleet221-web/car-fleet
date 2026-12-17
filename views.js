@@ -310,7 +310,7 @@ function monthBoardHtml() {
     const date = ym + '-' + String(d).padStart(2, '0');
     const cells = cars.map(c => {
       const r = dutyFor(c, date);
-      return r ? `<td>${pn(r.person, shortName(r.person))} <span class="muted">(${rosterKind(r)})</span></td>` : '<td class="muted">—</td>';
+      return r ? `<td>${pn(r.person, shortName(r.person))} (${rosterKind(r)})</td>` : '<td class="muted">—</td>';
     }).join('');
     body += `<tr class="${date === todayISO() ? 'cur' : ''}"><td>${d} / ${m}</td>${cells}</tr>`;
   }
@@ -627,7 +627,7 @@ function dutyFor(car, date) {
   return rs.find(r => r.kind !== 'packup') || rs[0] || null;
 }
 // Standby (S) or Packup (P); rows saved before this change count as standby.
-const rosterKind = r => (r && r.kind === 'packup' ? 'Packup' : 'Standby');
+const rosterKind = r => { const p = !!r && r.kind === 'packup'; return `<span style="color:${p ? '#c2410c' : '#1d4ed8'};font-weight:700">${p ? 'Packup' : 'Standby'}</span>`; };
 
 // One car as the board shows it: photo, name, the maintenance light with its progress bar, the holder, and the odometer status.
 function carBlock(car, mine) {
@@ -652,7 +652,7 @@ function carBlock(car, mine) {
   let dutyLine = '';
   if (car.type !== 'PM') {
     const duty = dutyFor(car, todayISO()), grp = (S.sbGroups || {})[car.id] || [];
-    dutyLine = `<div class="duty-line">المناوب اليوم: <b>${duty ? pn(duty.person, shortName(duty.person)) + ' <span class="muted">(' + rosterKind(duty) + ')</span>' : 'غير مسند'}</b></div>` +
+    dutyLine = `<div class="duty-line">المناوب اليوم: <b>${duty ? pn(duty.person, shortName(duty.person)) + ' (' + rosterKind(duty) + ')' : 'غير مسند'}</b></div>` +
       `<div class="cc-line muted">الفريق: ${grp.length} أفراد</div>`;
   }
   const dis = 'disabled style="opacity:.45"';
