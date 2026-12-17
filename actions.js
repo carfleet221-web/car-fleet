@@ -527,16 +527,16 @@ function pushKeyBytes(b64) {
 
 async function askNotif() {
   const me = currentEmp();
-  if (!me) return msg('fleetMsg', 'سجّل دخولك أولاً', false);
+  if (!me) return msg('notifMsg', 'سجّل دخولك أولاً', false);
   if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
-    return msg('fleetMsg', 'هذا المتصفح لا يدعم الإشعارات على الخلفية. على الآيفون أضف الصفحة إلى الشاشة الرئيسية أولاً.', false);
+    return msg('notifMsg', 'هذا المتصفح لا يدعم الإشعارات على الخلفية. على الآيفون أضف الصفحة إلى الشاشة الرئيسية أولاً.', false);
   }
-  if (PUSH_PUBLIC_KEY.startsWith('PUT_')) return msg('fleetMsg', 'الإشعارات غير مهيأة بعد', false);
+  if (PUSH_PUBLIC_KEY.startsWith('PUT_')) return msg('notifMsg', 'الإشعارات غير مهيأة بعد', false);
   try {
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') {
       $('notifBtn').textContent = 'الإشعارات غير مفعلة';
-      return msg('fleetMsg', 'لم تُسمح الإشعارات في المتصفح', false);
+      return msg('notifMsg', 'لم تُسمح الإشعارات في المتصفح', false);
     }
     const reg = await navigator.serviceWorker.register('sw.js');
     await navigator.serviceWorker.ready;
@@ -550,12 +550,12 @@ async function askNotif() {
     });
     if (res.ok || res.status === 409) {  // 409: this phone is already saved
       $('notifBtn').textContent = 'الإشعارات مفعلة';
-      msg('fleetMsg', 'تم تفعيل الإشعارات على هذا الجهاز', true);
+      msg('notifMsg', 'تم تفعيل الإشعارات على هذا الجهاز', true);
     } else {
-      msg('fleetMsg', 'تعذّر حفظ الاشتراك في الخادم', false);
+      msg('notifMsg', 'تعذّر حفظ الاشتراك في الخادم', false);
     }
   } catch (e) {
-    msg('fleetMsg', 'تعذّر تفعيل الإشعارات على هذا الجهاز', false);
+    msg('notifMsg', 'تعذّر تفعيل الإشعارات على هذا الجهاز', false);
   }
 }
 
@@ -719,6 +719,7 @@ document.addEventListener('click', e => {
     case 'picClose': $('picView').style.display = 'none'; break;
     case 'openMonthGate': monthGateOpen = true; renderAll(); break;
     case 'closeMonthGate': monthGateOpen = false; renderAll(); break;
+    case 'enableNotif': askNotif().then(() => checkPushOK()); break;
     case 'noCarToday': try { localStorage.setItem(noCarKey(), '1'); } catch (e) {} renderAll(); break;
   }
 });

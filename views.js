@@ -747,6 +747,26 @@ function renderDevices() {
     }).join('') + '</tbody></table></div>';
 }
 
+// Notifications are required: this phone must hold a push subscription before the app is used.
+let pushOK = false;
+async function checkPushOK() {
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window) || Notification.permission !== 'granted') {
+      pushOK = false;
+    } else {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = reg ? await reg.pushManager.getSubscription() : null;
+      pushOK = !!sub;
+    }
+  } catch (e) { pushOK = false; }
+  renderNotifGate();
+}
+function renderNotifGate() {
+  const g = $('notifGate');
+  if (!g) return;
+  g.style.display = (currentName() && !pushOK) ? 'flex' : 'none';
+}
+
 function renderAll() {
   renderShells();
   renderDevices();
@@ -760,6 +780,7 @@ function renderAll() {
   renderStaff();
   renderWho();
   renderBoard();
+  checkPushOK();
   renderMonthGate();
   renderSettings();
   applyRoles();
