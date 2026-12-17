@@ -45,9 +45,10 @@
 <div id="mgate" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);align-items:center;justify-content:center;z-index:45;padding:16px">
   <div class="card" style="max-width:420px;width:100%;max-height:90vh;overflow:auto">
     <h2>عدادات بداية الشهر</h2>
-    <p class="muted" style="margin:0 0 10px">لكل سيارة: العداد الحالي، وعداد الصيانة القادمة، وصورة للسيارة. لا يُحفظ شيء حتى تكتمل جميع السيارات، ولا يُفتح التطبيق قبل ذلك.</p>
+    <p class="muted" style="margin:0 0 10px">تظهر هنا السيارة أو السيارات التي تستخدمها مجموعتك أو فريق الاحتياط الذي أنت فيه هذا الشهر. لكل سيارة: العداد الحالي، وعداد الصيانة القادمة، وصورة. لا يُحفظ شيء حتى تكتمل كل سيارات الشخص، ولا يُفتح التطبيق قبل ذلك.</p>
     <div id="mgateOut"></div>
     <div class="row" style="margin-top:10px"><div class="shrink"><button class="btn" data-act="monthSave">حفظ عدادات الشهر</button></div><div class="shrink"><button class="btn light" id="mgateClose" data-act="closeMonthGate">إغلاق</button></div></div>
+    <div class="row" style="margin-top:8px"><div class="shrink"><button class="btn light" data-act="noCarToday">ليس لدي سيارة الآن</button></div></div>
     <div class="err" id="mgateMsg"></div>
   </div>
 </div>

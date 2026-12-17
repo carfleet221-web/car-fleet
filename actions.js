@@ -404,7 +404,7 @@ function saveAuthorized(raw) {
 
 // Monthly readings: every car's odometer is written together; nothing is saved unless all are complete.
 function saveMonthReadings() {
-  const cars = monthGateCars();
+  const cars = gateCars();
   if (!cars.length) return;
   if (!currentName()) return msg('mgateMsg', 'سجّل دخولك أولاً', false);
   const vals = {}, missing = [], low = [];
@@ -446,7 +446,15 @@ function login() {
   const dev = deviceId(), list = myDevices(id);
   if (!list.includes(dev)) {
     if (list.length >= maxDevices(id)) return msg('gateMsg', 'تجاوزت عدد الأجهزة المسموحة لهذا الحساب. اطلب من المسؤول إعادة تعيين الأجهزة.', false);
+    // Admins and authorized people: at most one phone and one computer (kinds are recorded per device).
+    const kind = isPhoneDevice() ? 'phone' : 'pc';
+    if (!isOwner(id) && isPrivileged(id)) {
+      const kinds = S.devKinds || {};
+      if (list.some(d => kinds[d] === kind)) return msg('gateMsg', kind === 'phone' ? 'لهذا الحساب جهاز هاتف مسجل بالفعل. اطلب من المسؤول إعادة تعيين الأجهزة.' : 'لهذا الحساب جهاز حاسوب مسجل بالفعل. اطلب من المسؤول إعادة تعيين الأجهزة.', false);
+    }
     if (!S.devices) S.devices = {};
+    if (!S.devKinds) S.devKinds = {};
+    S.devKinds[dev] = kind;
     S.devices[id] = [...list, dev];
   }
   try { localStorage.setItem(EMP_KEY, id); } catch (e) {}
@@ -509,7 +517,7 @@ function setMail(name, raw) {
 
 // Turns on notifications on this phone: asks permission, registers the service worker and saves this phone's push subscription in Supabase.
 // Authorized people and the group that uses a car get a push when it is near its maintenance date.
-const PUSH_PUBLIC_KEY = 'BHA_OKKyxzFqHtzq4itzIhks9lAOej5Cnaget5ci666I9gqhmZAldgInnNA_tLjL-AqnE1F5IIIoIyRBCRbXaoM';
+const PUSH_PUBLIC_KEY = 'BCSzh34TDekP_JEG8_fWBv6fK3fYWTL2FzxO_Dk7u1bGz5iN4SXtA3udyJb3mOzwUDG5Z6L6GVzgJBmz2k4vfRE';
 function pushKeyBytes(b64) {
   const pad = '='.repeat((4 - b64.length % 4) % 4);
   const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
@@ -710,6 +718,7 @@ document.addEventListener('click', e => {
     case 'picClose': $('picView').style.display = 'none'; break;
     case 'openMonthGate': monthGateOpen = true; renderAll(); break;
     case 'closeMonthGate': monthGateOpen = false; renderAll(); break;
+    case 'noCarToday': try { localStorage.setItem(noCarKey(), '1'); } catch (e) {} renderAll(); break;
   }
 });
 

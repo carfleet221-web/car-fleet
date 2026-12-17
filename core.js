@@ -72,6 +72,8 @@ function normalize(d) {
   b.authorized = Array.isArray(d.authorized) ? d.authorized.map(String) : [];
 b.autinIds = d.autinIds && typeof d.autinIds === 'object' ? d.autinIds : {};
   b.devices = d.devices && typeof d.devices === 'object' ? d.devices : {};
+b.devKinds = d.devKinds && typeof d.devKinds === 'object' ? d.devKinds : {};
+b.owner = typeof d.owner === 'string' ? d.owner : '';
   b.phones = d.phones && typeof d.phones === 'object' ? d.phones : {};
   return b;
 }
@@ -117,8 +119,10 @@ const deviceId = () => {
 };
 const isPhoneDevice = () => /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent || '');
 const isPrivileged = id => !(S.admins || []).length || (S.admins || []).includes(id) || (S.authorized || []).includes(id);  // no admins yet: everyone is privileged, as isAdmin does
-const maxDevices = id => (isPrivileged(id) ? 2 : 1);
-const allowedHere = id => isPrivileged(id) || isPhoneDevice();
+// The owner (S.owner, a staff number) may open the app from any number of devices and from any device.
+const isOwner = id => !!id && S.owner === id;
+const maxDevices = id => (isOwner(id) ? 99 : isPrivileged(id) ? 2 : 1);
+const allowedHere = id => isOwner(id) || isPrivileged(id) || isPhoneDevice();
 const myDevices = id => ((S.devices || {})[id] || []);
 const deviceRegistered = id => myDevices(id).includes(deviceId());
 const currentEmp = () => {

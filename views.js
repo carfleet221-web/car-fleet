@@ -683,11 +683,25 @@ function renderBoard() {
 let monthGateOpen = false;
 
 // Shown to every signed-in person until this month's readings, next maintenance km and photos are complete.
+// The cars the signed-in person must write this month: only the ones their group or standby team uses.
+function gateCars() {
+  const pm = buildPm(), now = new Date();
+  const row = pm.rows.find(r => r.d.getFullYear() === now.getFullYear() && r.d.getMonth() === now.getMonth());
+  const ids = myCarIds(pm, row);
+  return monthGateCars().filter(c => ids.has(c.id));
+}
+
+// A person who has no car right now can dismiss the gate for today (stored on this device).
+const noCarKey = () => 'fleet-nocar-' + todayISO() + '-' + currentName();
+function noCarToday() {
+  try { return !!currentName() && localStorage.getItem(noCarKey()) === '1'; } catch (e) { return false; }
+}
+
 function renderMonthGate() {
   const gate = $('mgate');
   if (!gate) return;
-  const cars = monthGateCars();
-  const required = !!currentName() && cars.length > 0;
+  const cars = gateCars();
+  const required = !!currentName() && cars.length > 0 && !noCarToday();
   const open = !!currentName() && (required || monthGateOpen);
   gate.style.display = open ? 'flex' : 'none';
   const closeBtn = $('mgateClose');
