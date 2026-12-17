@@ -216,7 +216,7 @@ function importRosterExcel() {
             const solo = S.cars.filter(c => c.type === 'PM' && groupArrNow(c).length === 1 && shortName(groupArrNow(c)[0]) === shortName(person));
             if (solo.length === 1) cid = solo[0].id;
           }
-          if (!cid) { const own = sbs.filter(s => ((S.sbGroups || {})[s.id] || []).includes(person)); if (own.length === 1) cid = own[0].id; }
+          if (!cid && !soloPmShortNames().has(shortName(person))) { const own = sbs.filter(s => ((S.sbGroups || {})[s.id] || []).includes(person)); if (own.length === 1) cid = own[0].id; }
           const code = String(r[c]).trim().toUpperCase();
           out.push({ id: uid(), date, person, carId: cid, src: key, kind: code === 'P' ? 'packup' : 'standby' });
         });

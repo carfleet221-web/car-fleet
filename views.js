@@ -100,6 +100,12 @@ function notifyOnce(items) {
 }
 
 // The group that uses a car this month (PM rotation, or the standby team), and who holds it now.
+// First names of people who are alone in a PM group this month. They have no standby car.
+function soloPmShortNames() {
+  const out = new Set();
+  S.cars.filter(c => c.type === 'PM').forEach(c => { const g = groupArrNow(c); if (g.length === 1) out.add(shortName(g[0])); });
+  return out;
+}
 function groupArrNow(car) {
   if (car.type !== 'PM') return (S.sbGroups || {})[car.id] || [];
   const pm = buildPm(), now = new Date();
@@ -299,7 +305,8 @@ function renderPm() {
 // Each standby car's group, as a card at the top of the standby tab.
 function groupsCardHtml() {
   const rows = sbCars().map(c => {
-    const g = (S.sbGroups || {})[c.id] || [];
+    const solo = soloPmShortNames();
+    const g = ((S.sbGroups || {})[c.id] || []).filter(n => !solo.has(shortName(n)));
     return `<tr><td>${esc(c.name)}</td><td>${g.length ? g.map(nameTag).join('، ') : '<span class="muted">لم تُحدد</span>'}</td></tr>`;
   }).join('');
   return `<div class="card"><h2>مجموعة كل سيارة Standby</h2><div class="tbl"><table><thead><tr><th>السيارة</th><th>الموظفون</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
