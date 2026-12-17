@@ -682,6 +682,14 @@ function carBlock(car, mine) {
     dutyLine = `<div class="duty-line">المناوب اليوم: <b>${holderText(holderOfSb(car))}</b></div>` +
       `<div class="cc-line muted">الفريق: ${grp.length} أفراد</div>`;
   }
+  else {
+    // A PM car held by one person all month: show his standby or packup status today.
+    const g = groupArrNow(car);
+    if (g.length === 1) {
+      const row = (S.roster || []).find(r => r.date === todayISO() && shortName(r.person) === shortName(g[0]));
+      dutyLine = `<div class="duty-line">المناوب اليوم: <b>${pn(g[0], shortName(g[0]))}${row ? ' (' + rosterKind(row) + ')' : ''}</b></div>`;
+    }
+  }
   const dis = 'disabled style="opacity:.45"';
   const act = currentName()
     ? `<button class="btn light sm" data-act="kmOpen" data-car="${esc(car.id)}">${kmOpenCar === car.id ? 'إخفاء' : 'كتابة الكيلومتر'}</button>`
