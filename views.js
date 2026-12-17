@@ -479,6 +479,7 @@ function isAuthorized() {
 // Everyone else sees the month board only. The admin-only parts of the settings tab are hidden from the authorized.
 function applyRoles() {
   const admin = isAdmin(), auth = isAuthorized();
+  document.body.classList.toggle('viewer', isViewer(currentEmp()));
   document.querySelectorAll('.tab').forEach(b => { const t = b.dataset.tab; b.style.display = (t === 'board' || auth) ? '' : 'none'; });
   document.querySelectorAll('[data-admin]').forEach(el => { el.style.display = admin ? '' : 'none'; });
   const cur = document.querySelector('.tab[aria-selected="true"]');

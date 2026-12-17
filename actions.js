@@ -728,6 +728,7 @@ document.addEventListener('click', e => {
   if (tab) { showTab(tab.dataset.tab); return; }
   const b = e.target.closest('[data-act]');
   if (!b) return;
+  if (isViewer(currentEmp()) && !['notifToggle', 'picOpen', 'kmOpen', 'closeMonthGate', 'noCarToday'].includes(b.dataset.act)) return;  // viewers only watch
   switch (b.dataset.act) {
     case 'notif': askNotif(); break;
     case 'devReset': resetDevices(b.dataset.id); break;

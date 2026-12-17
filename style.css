@@ -188,3 +188,7 @@ main{padding-bottom:calc(48px + env(safe-area-inset-bottom));padding-left:calc(1
   input,select,textarea{font-size:16px}
   .mine-card,.card,.gr-row{-webkit-tap-highlight-color:transparent}
 }
+
+/* Viewers: they see everything, but the action buttons and inputs are hidden or disabled. */
+body.viewer [data-act]:not([data-act="notifToggle"]):not([data-act="picOpen"]):not([data-act="kmOpen"]):not([data-act="closeMonthGate"]):not([data-act="noCarToday"]) { display: none !important; }
+body.viewer input, body.viewer select, body.viewer textarea { pointer-events: none; }
