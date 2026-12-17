@@ -298,6 +298,26 @@ function groupsCardHtml() {
   return `<div class="card"><h2>مجموعة كل سيارة Standby</h2><div class="tbl"><table><thead><tr><th>السيارة</th><th>الموظفون</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 
+// Month board: each day of this month, with the person, status and car for every standby car.
+function monthBoardHtml() {
+  const cars = sbCars();
+  if (!cars.length) return '';
+  const ym = todayISO().slice(0, 7);
+  const [y, m] = ym.split('-').map(Number);
+  const days = new Date(y, m, 0).getDate();
+  let body = '';
+  for (let d = 1; d <= days; d++) {
+    const date = ym + '-' + String(d).padStart(2, '0');
+    const cells = cars.map(c => {
+      const r = dutyFor(c, date);
+      return r ? `<td>${pn(r.person, shortName(r.person))} <span class="muted">(${rosterKind(r)})</span></td>` : '<td class="muted">—</td>';
+    }).join('');
+    body += `<tr class="${date === todayISO() ? 'cur' : ''}"><td>${d} / ${m}</td>${cells}</tr>`;
+  }
+  return '<div class="card"><h2>جدول المناوبة لهذا الشهر</h2><div class="tbl"><table><thead><tr><th>اليوم</th>' +
+    cars.map(c => `<th>${esc(c.name)}</th>`).join('') + '</tr></thead><tbody>' + body + '</tbody></table></div></div>';
+}
+
 function renderSb() {
   const t = todayISO();
   fillSelect('sbExcelCar', [{ v: '', t: 'حسب مجموعة الشخص' }].concat(sbCars().map(c => ({ v: c.id, t: c.name }))));
@@ -307,6 +327,7 @@ function renderSb() {
     html += `<div class="stat"><span class="muted">${esc(c.name)}</span><b>${r ? esc(r.person) : 'غير مسند في الجدول'}</b></div>`;
   });
   html += '</div></div>';
+  html += monthBoardHtml();
   if ((S.rosterFiles || []).length) {
     html += '<div class="card"><h2>الملفات المستوردة</h2>' + S.rosterFiles.map(f =>
       `<div class="row" style="justify-content:space-between;align-items:center;margin:4px 0"><span>${esc(f.name)} (${esc(f.count)} يوم)</span><button class="btn light sm" data-act="delRosterFile" data-key="${esc(f.key)}">حذف</button></div>`
