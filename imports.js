@@ -162,17 +162,21 @@ function importStaff() {
 }
 
 // Standby roster from an Excel grid: names in rows, days in columns, "S" = standby day.
+// Names are compared by their consonants, so "Alkindi"/"Al Kindi" and "Kharousi"/"Kharosi" match.
+const rosterSkeleton = w => { let x = w; if (x.startsWith('al') && x.length > 4) x = x.slice(2); return x.replace(/[aeiouy]/g, '').replace(/(.)\1+/g, '$1') || x; };
 const rosterNameTokens = s => String(s || '').toLowerCase().replace(/[-_]/g, ' ').replace(/[^a-z\u0600-\u06FF ]/g, ' ')
-  .split(/\s+/).filter(x => x.length > 1 && x !== 'al' && x !== 'ال');
+  .split(/\s+/).filter(x => x.length > 1 && x !== 'al' && x !== 'ال').map(rosterSkeleton);
 function matchStaffName(raw, appNames) {
   const t = rosterNameTokens(raw);
-  let best = null, score = 0;
+  let best = null, score = -1, common0 = 0;
   appNames.forEach(n => {
     const a = rosterNameTokens(n);
-    const common = t.filter(x => a.some(y => y === x || (x.length > 3 && y.length > 3 && x.slice(0, 4) === y.slice(0, 4)))).length;
-    if (common > score) { score = common; best = n; }
+    const common = t.filter(x => a.some(y => y === x || (x.length >= 3 && y.length >= 3 && x.slice(0, 3) === y.slice(0, 3)))).length;
+    // A matching first name breaks ties between people who share a family name.
+    const s2 = common + (t[0] && a[0] && t[0] === a[0] ? 0.5 : 0);
+    if (s2 > score) { score = s2; best = n; common0 = common; }
   });
-  return score >= 2 ? best : null;
+  return common0 >= 2 ? best : null;
 }
 function importRosterExcel() {
   const f = $('sbExcel').files && $('sbExcel').files[0];
