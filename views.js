@@ -631,7 +631,11 @@ const shortGroup = g => g.map(shortName).join(' + ');
 function dutyFor(car, date) {
   const grp = (S.sbGroups || {})[car.id] || [];
   const rs = (S.roster || []).filter(r => r.date === date && (r.carId === car.id || (!r.carId && grp.includes(r.person))));
-  return rs.find(r => r.kind !== 'packup') || rs[0] || null;
+  const found = rs.find(r => r.kind !== 'packup') || rs[0];
+  if (found) return found;
+  // A PM car whose group is one person all month is that person's standby car.
+  const solo = car.type === 'PM' && groupArrNow(car).length === 1 ? groupArrNow(car)[0] : null;
+  return solo ? { id: 'solo-' + car.id, date, person: solo, carId: car.id, kind: 'standby', virtual: true } : null;
 }
 // Standby (S) or Packup (P); rows saved before this change count as standby.
 const rosterKind = r => { const p = !!r && r.kind === 'packup'; return `<span style="color:${p ? '#c2410c' : '#1d4ed8'};font-weight:700">${p ? 'Packup' : 'Standby'}</span>`; };
