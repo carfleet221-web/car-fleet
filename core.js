@@ -8,6 +8,9 @@ let S = null, dbDoc = null, lastJson = '', hasLocal = false, pending = false, ar
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// A person appears once per day with one car. If the same person and day come twice, the later entry wins.
+const onePerDay = rows => { const m = new Map(); rows.forEach(r => m.set(r.date + '|' + r.person, r)); return Array.from(m.values()); };
+
 // Each person keeps the same text colour everywhere their name appears.
 const PERSON_COLORS = ['#1d4ed8', '#b91c1c', '#15803d', '#a16207', '#7c3aed', '#0e7490', '#be185d', '#c2410c', '#4d7c0f', '#4338ca', '#0f766e', '#9333ea'];
 const personColor = n => { let h = 0; for (const ch of String(n || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return PERSON_COLORS[h % PERSON_COLORS.length]; };
@@ -68,7 +71,7 @@ function normalize(d) {
   b.svc = Array.isArray(d.svc) ? d.svc : [];
   // The roster starts fresh each month: rows and file entries from earlier months are dropped.
   const thisMonth = todayISO().slice(0, 7);
-  b.roster = (Array.isArray(d.roster) ? d.roster : []).filter(r => String(r.date || '').slice(0, 7) >= thisMonth);
+  b.roster = onePerDay((Array.isArray(d.roster) ? d.roster : []).filter(r => String(r.date || '').slice(0, 7) >= thisMonth));
   b.rosterFiles = (Array.isArray(d.rosterFiles) ? d.rosterFiles : []).filter(f => String(f.month || '') >= thisMonth);
   b.notes = Array.isArray(d.notes) ? d.notes : [];
   b.kmLog = Array.isArray(d.kmLog) ? d.kmLog : [];

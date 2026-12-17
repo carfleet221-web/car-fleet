@@ -189,7 +189,7 @@ function addRoster() {
   if (r.err) { msg('sbErr', r.err, false); return; }
   let added = 0, skipped = 0;
   r.dates.forEach(date => {
-    if (S.roster.some(x => x.date === date && x.person === person && x.carId === carId)) { skipped++; return; }
+    if (S.roster.some(x => x.date === date && x.person === person)) { skipped++; return; }
     S.roster.push({ id: uid(), date, person, carId, byEmp: currentEmp() });
     added++;
   });

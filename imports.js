@@ -217,7 +217,7 @@ function importRosterExcel() {
       });
       if (!out.length) return msg('sbImportMsg', 'لم أجد أي يوم مناوبة (S)' + (unmatched.length ? '. أسماء لم تُطابق: ' + unmatched.join('، ') : ''), false);
       const replaceAll = $('sbReplace').checked;
-      S.roster = (replaceAll ? [] : S.roster.filter(r => r.src !== key)).concat(out);
+      S.roster = onePerDay((replaceAll ? [] : S.roster.filter(r => r.src !== key)).concat(out));
       S.rosterFiles = (replaceAll ? [] : (S.rosterFiles || []).filter(x => x.key !== key))
         .concat([{ key, name: f.name, month: ym[1] + '-' + ym[2], count: out.length }]);
       let text = 'استُورد ' + out.length + ' يوم مناوبة';
@@ -268,7 +268,7 @@ function importRosterRows() {
     out.push({ id: uid(), date: p.date, person, carId: cid });
   });
   if (!out.length) return msg('sbImportMsg', 'لم أجد سطراً صحيحاً. الأعمدة: التاريخ، الموظف، السيارة', false);
-  S.roster = $('sbReplace').checked ? out : S.roster.concat(out);
+  S.roster = onePerDay($('sbReplace').checked ? out : S.roster.concat(out));
   $('sbPaste').value = '';
   let text = `استُورد ${out.length} مناوبة`;
   if (bad) text += `، وتعذّر قراءة ${bad} سطر`;
