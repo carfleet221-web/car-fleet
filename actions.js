@@ -842,7 +842,6 @@ document.addEventListener('click', e => {
     case 'staffImport': importStaff(); break;
     case 'logImport': importLogs(); break;
     case 'noteAdd': addNote(); break;
-    case 'noteImport': importNotes(); break;
     case 'delNote': delNote(b.dataset.id); break;
     case 'delRoster': if (askTwice('حذف هذا السطر من المناوبة؟')) { S.roster = S.roster.filter(r => r.id !== b.dataset.id); commit(); } break;
     case 'delRosterFile': if (askTwice('حذف هذا الملف وكل أيامه من المناوبة؟')) delRosterFile(b.dataset.key); break;
@@ -857,7 +856,7 @@ document.addEventListener('click', e => {
     case 'logout': logout(); break;
     case 'monthSave': saveMonthReadings(); break;
     case 'kmOpen': hoOpenCar = null; kmOpenCar = kmOpenCar === b.dataset.car ? null : b.dataset.car; renderBoard(); break;
-    case 'carReport': exportCarReport(); break;
+    case 'monthExport': exportMonthMaint(); break;
     case 'xlsx': exportBook([b.dataset.id], EXPORT_SETS[b.dataset.id] ? EXPORT_SETS[b.dataset.id].name : 'بيانات'); break;
     case 'xlsxAll': exportBook(Object.keys(EXPORT_SETS), 'قواعد-البيانات'); break;
     case 'hoOpen': kmOpenCar = null; hoOpenCar = hoOpenCar === b.dataset.car ? null : b.dataset.car; renderBoard(); break;
@@ -941,54 +940,20 @@ function exportFlat(rows) {
   if (!rows.length) return [{ ملاحظة: 'لا توجد بيانات' }];
   return rows.map(o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v && typeof v === 'object' ? JSON.stringify(v) : v])));
 }
-// Car report: a summary sheet, then one sheet per car with its data, maintenance and repairs, notes and odometer readings.
-function exportCarReport() {
-  if (typeof XLSX === 'undefined') return msg('reportMsg', 'مكتبة Excel لم تُحمَّل، تأكد من الاتصال بالإنترنت ثم أعد المحاولة', false);
-  const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-  const fd = s => String(s || '').slice(0, 10) || '—';
-  const STATUS = { over: 'متأخرة', soon: 'قريبة', ok: 'سليمة' };
-  const cars = sortedCars();
+// Excel export of this month's maintenance and notes (the same rows shown on the board).
+function exportMonthMaint() {
+  if (typeof XLSX === 'undefined') return msg('monthMsg', 'مكتبة Excel لم تُحمَّل، تأكد من الاتصال بالإنترنت ثم أعد المحاولة', false);
+  const rows = monthMaintRows();
+  const data = rows.map(r => { const c = carById(r.car); return { 'التاريخ': r.d, 'السيارة': c ? c.name : 'محذوفة', 'النوع': r.kind, 'العلة أو السبب': r.reason, 'بواسطة': r.by }; });
   const wb = XLSX.utils.book_new();
-  const summary = [['السيارة', 'النوع', 'القسم', 'العداد الحالي (كم)', 'فترة الصيانة (كم)', 'فترة الصيانة (أيام)', 'عداد آخر صيانة (كم)', 'تاريخ آخر صيانة', 'الصيانة القادمة', 'المتبقي (كم)', 'المتبقي (أيام)', 'الحالة', 'عدد الصيانات', 'عدد الملاحظات']];
-  const used = new Set();
-  const sheetName = c => {
-    const base = String(c.name).replace(/[\\\/\?\*\[\]:]/g, ' ').trim().slice(0, 28) || 'سيارة';
-    let u = base, k = 2; while (used.has(u)) u = base + ' ' + (k++); used.add(u); return u;
-  };
-  cars.forEach(c => {
-    const st = carStatus(c);
-    const svc = S.svc.filter(r => r.carId === c.id).sort((a, b) => String(b.date).localeCompare(String(a.date)));
-    const nts = S.notes.filter(n => n.carId === c.id);
-    const kms = S.kmLog.filter(r => r.carId === c.id);
-    summary.push([c.name, c.type === 'PM' ? 'PM' : 'Standby', c.section || '', +c.km || 0, +c.intervalKm || 0, periodDays(c),
-      +c.lastSvcKm || 0, fd(c.lastSvcDate), st.nextDate ? ymd(st.nextDate) : '—', st.kmLeft, st.daysLeft, STATUS[st.status] || '', svc.length, nts.length]);
-    const rows = [
-      ['بيانات السيارة', ''],
-      ['الاسم', c.name], ['النوع', c.type === 'PM' ? 'PM' : 'Standby'], ['القسم', c.section || ''],
-      ['العداد الحالي (كم)', +c.km || 0], ['فترة الصيانة (كم)', +c.intervalKm || 0], ['فترة الصيانة (أيام)', periodDays(c)],
-      ['عداد آخر صيانة (كم)', +c.lastSvcKm || 0], ['تاريخ آخر صيانة', fd(c.lastSvcDate)],
-      ['الصيانة القادمة', st.nextDate ? ymd(st.nextDate) : '—'], ['المتبقي (كم)', st.kmLeft], ['المتبقي (أيام)', st.daysLeft], ['الحالة', STATUS[st.status] || ''],
-      [], ['الصيانة والإصلاح'],
-      ['التاريخ', 'العداد (كم)', 'الشخص', 'النوع', 'العلة أو السبب', 'سجّل بواسطة'],
-      ...svc.map(r => [fd(r.date), +r.km || 0, r.person || '', r.kind || 'صيانة', r.reason || '', r.byEmp ? (nameOfEmp(r.byEmp) || r.byEmp) : '']),
-      [], ['الملاحظات'],
-      ['التاريخ', 'النوع', 'النص', 'بواسطة'],
-      ...nts.map(n => [fd(n.at), n.type || '', n.text || '', n.by || '']),
-      [], ['قراءات العداد'],
-      ['التاريخ والوقت', 'العداد (كم)', 'الطريقة', 'بواسطة'],
-      ...kms.map(r => [String(r.at || '').replace('T', ' ').slice(0, 16), +r.km || 0, r.how || '', r.by || ''])
-    ];
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), sheetName(c));
-  });
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summary), 'ملخص');
-  wb.SheetNames = ['ملخص'].concat(wb.SheetNames.filter(n => n !== 'ملخص'));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data.length ? data : [{ 'ملاحظة': 'لا توجد صيانة أو ملاحظات هذا الشهر' }]), 'صيانة وملاحظات');
   const bytes = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
   const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
   const a = document.createElement('a');
-  a.href = url; a.download = 'تقرير-السيارات-' + todayISO() + '.xlsx';
+  a.href = url; a.download = 'صيانة-وملاحظات-' + todayISO().slice(0, 7) + '.xlsx';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
-  msg('reportMsg', 'تم تجهيز تقرير ' + cars.length + ' سيارة', true);
+  msg('monthMsg', 'تم تجهيز ' + rows.length + ' سطر', true);
 }
 
 function exportBook(keys, fileName) {

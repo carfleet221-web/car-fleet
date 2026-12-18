@@ -125,22 +125,6 @@ function importLogs() {
   finish('logImportMsg', text, !bad);
 }
 
-// Car notes: car, note type, free text, optional date.
-function importNotes() {
-  const rows = readTable($('notePaste').value);
-  if (!rows.length) return msg('noteImportMsg', 'الصق الجدول أولاً', false);
-  let ok = 0, bad = 0;
-  rows.forEach(r => {
-    const car = findCar(r[0]), type = (r[1] || '').trim(), text = (r[2] || '').trim();
-    const p = parseAny(r[3] || '');
-    if (!car || !type) { bad++; return; }
-    S.notes.push({ id: uid(), carId: car.id, type, text, at: p ? toDT(p) : nowLocal() });
-    ok++;
-  });
-  $('notePaste').value = '';
-  finish('noteImportMsg', `استُورد ${ok} ملاحظة` + (bad ? `، وتعذّر قراءة ${bad} سطر` : ''), !bad);
-}
-
 // Each row is one group: one or two names in the cells. Replaces the current groups.
 function importStaff() {
   const rows = readTable($('staffPaste').value);
