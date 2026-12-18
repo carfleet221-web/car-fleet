@@ -36,6 +36,12 @@ function handleCarField(t) {
   if (f === 'name') { if (v) car.name = v; }
   else if (f === 'type') { car.type = v === 'PM' ? 'PM' : 'SB'; }
   else if (f === 'section') { car.section = SECTIONS.includes(v) ? v : ''; }
+  // Each maintenance interval in km comes with its usual period in days: 5000 km = 90 days, 10000 km = 180 days.
+  else if (f === 'intervalKm' && v !== '' && isFinite(Number(v))) {
+    car.intervalKm = Number(v);
+    const days = { 5000: 90, 10000: 180 }[car.intervalKm];
+    if (days) car.intervalDays = days;
+  }
   else if (f === 'lastSvcDate') { if (parseISO(v)) car.lastSvcDate = v; }
   else if (f === 'maintDate') { car.maintDate = parseISO(v) ? v : ''; }
   else if (f === 'maintPlace') { car.maintPlace = v; }
