@@ -1053,6 +1053,7 @@ document.addEventListener('click', e => {
     case 'delPerson': delPerson(b.dataset.name); break;
     case 'addPerson': addPerson(); break;
     case 'staffPaste': importStaffPaste(); break;
+    case 'carInfo': carInfoOpen = carInfoOpen === b.dataset.car ? null : b.dataset.car; renderSettings(); break;
     case 'dropEmptyGroup': dropEmptyGroup(+b.dataset.gi); break;
     case 'toggleSoloRule': S.settings = Object.assign({}, S.settings || {}, { soloPm: !soloRuleOn() }); applySoloRoster(); commit(); break;
     case 'clearRoster': if (askTwice('حذف كل الأشخاص من المناوبة؟')) clearRoster(); break;

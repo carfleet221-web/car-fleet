@@ -589,7 +589,8 @@ function renderWho() {
 
 // The board's odometer form: one car at a time, opened by tapping the car it belongs to.
 let kmOpenCar = null;
-let noteOpenCar = null;  // car whose note form is open on the month board
+let noteOpenCar = null;
+let carInfoOpen = null;  // car whose data is open in settings  // car whose note form is open on the month board
 let maintOpenCar = null;
 // The handover panel open on a car card (only one at a time).
 let hoOpenCar = null;
@@ -998,9 +999,26 @@ function renderMonthGate() {
 }
 
 // The cars' settings table lives in the settings tab.
+// Settings: each car with a button that opens its data.
 function renderSettings() {
-  const out = $('carsCfgOut');
-  if (out) out.innerHTML = carTable(sortedCars());
+  const out = $('carsCfgOut'); if (!out) return;
+  const cars = sortedCars();
+  out.innerHTML = cars.map(c => {
+    const open = carInfoOpen === c.id, st = carStatus(c);
+    const rows = [
+      ['النوع', c.type === 'PM' ? 'PM' : 'Standby'], ['القسم', c.section || '—'], ['العداد (كم)', fmtNum(+c.km || 0)],
+      ['فترة الصيانة', (c.intervalKm || '—') + ' كم / ' + (c.intervalDays || '—') + ' يوم'],
+      ['آخر صيانة', c.lastSvcDate ? fmtDate(parseISO(c.lastSvcDate)) : '—'],
+      ['مكان الصيانة', c.maintPlace || '—'], ['رقم مركز الصيانة', c.maintPhone || '—'],
+      ['انتهاء الملكية', c.docExpiry ? fmtDate(parseISO(c.docExpiry)) : '—'],
+      ['شركة التعبئة', c.fuelCo || '—'], ['حالة الصيانة', st.status === 'ok' ? 'سليمة' : 'تحتاج متابعة']
+    ];
+    return `<div style="border-top:1px solid var(--line);padding:8px 0">` +
+      `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>${esc(c.name)}</b>` +
+      `<button class="btn light sm" data-act="carInfo" data-car="${esc(c.id)}">${open ? 'إخفاء البيانات' : 'عرض البيانات'}</button></div>` +
+      (open ? '<table style="margin-top:6px">' + rows.map(([k, v]) => `<tr><td class="muted">${k}</td><td>${esc(String(v))}</td></tr>`).join('') + '</table>' : '') +
+      '</div>';
+  }).join('') || '<div class="muted">لا توجد سيارات بعد.</div>';
 }
 
 // Admin card: how many devices each person has registered, and a button to reset them.
