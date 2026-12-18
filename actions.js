@@ -296,6 +296,16 @@ function addPerson() {
   commit();
 }
 
+// Cancels an empty group (one with no people in it), so the number of groups matches the cars.
+function dropEmptyGroup(gi) {
+  const groups = groupsList();
+  if (!groups[gi] || groups[gi].length) return msg('staffMsg', 'لا يمكن إلغاء مجموعة فيها أفراد. انقل أفرادها أولاً', false);
+  groups.splice(gi, 1);
+  setGroupsFrom(groups);
+  msg('staffMsg', 'أُلغيت المجموعة الفارغة', true);
+  commit();
+}
+
 function setMember(gi, slot, name) {
   if (name && (S.exempt || []).includes(name)) return msg('staffMsg', name + ' معفى من المهام ولا يُضاف إلى مجموعة', false);
   const groups = groupsList().map(g => g.slice());
@@ -835,6 +845,7 @@ document.addEventListener('click', e => {
     case 'toggleExempt': toggleExempt(b.dataset.name); break;
     case 'delPerson': delPerson(b.dataset.name); break;
     case 'addPerson': addPerson(); break;
+    case 'dropEmptyGroup': dropEmptyGroup(+b.dataset.gi); break;
     case 'toggleSoloRule': S.settings = Object.assign({}, S.settings || {}, { soloPm: !soloRuleOn() }); applySoloRoster(); commit(); break;
     case 'clearRoster': if (askTwice('حذف كل الأشخاص من المناوبة؟')) clearRoster(); break;
     case 'photoClear': clearPhoto(b.dataset.car); break;
