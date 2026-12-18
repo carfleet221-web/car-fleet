@@ -396,7 +396,7 @@ function saveMaint(carId) {
   if (k.err) return msg('bkErr-' + carId, k.err, false);
   const kind = $('mKind-' + carId).value === 'إصلاح' ? 'إصلاح' : 'صيانة';
   const reason = $('mReason-' + carId).value.trim();
-  const who = ($('mPerson-' + carId) ? $('mPerson-' + carId).value : '').trim();  // the person who took the car: from the list or typed
+  const who = (($('mPersonTxt-' + carId) ? $('mPersonTxt-' + carId).value : '').trim()) || (($('mPersonSel-' + carId) ? $('mPersonSel-' + carId).value : '').trim());  // typed name, or the one picked from the staff list
   if (!currentName()) return msg('bkErr-' + carId, 'سجّل دخولك أولاً', false);
   if (!who) return msg('bkErr-' + carId, 'اختر اسم الشخص الذي أوصل السيارة أو اكتبه', false);
   if (!reason) return msg('bkErr-' + carId, 'اكتب العلة أو سبب الصيانة', false);

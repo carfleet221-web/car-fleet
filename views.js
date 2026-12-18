@@ -654,7 +654,7 @@ function carPanel(car, open) {
     <div class="row" style="align-items:flex-end">
       <label class="f"><span>النوع</span><select id="mKind-${id}" style="width:auto"><option value="صيانة">صيانة</option><option value="إصلاح">إصلاح</option></select></label>
       <label class="f"><span>العلة أو سبب الصيانة</span><input id="mReason-${id}"></label>
-      <label class="f"><span>الشخص الذي أوصل السيارة (اختر أو اكتب)</span><input id="mPerson-${id}" list="personList" autocomplete="off"></label>
+      <label class="f"><span>الشخص الذي أوصل السيارة</span><select id="mPersonSel-${id}"><option value="">— اختر من قائمة الموظفين —</option>${staffNameList().map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select><input id="mPersonTxt-${id}" placeholder="أو اكتب اسماً من خارج القسم" style="margin-top:4px"></label>
       <div class="shrink"><button class="btn light" data-act="maintSave" data-car="${id}">تسجيل</button></div>
     </div>
     <div style="margin-top:12px"><b>تسجيل إتمام الصيانة</b></div>
