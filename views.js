@@ -201,7 +201,17 @@ function svcTable() {
   return '<div class="tbl"><table><thead><tr><th>التاريخ</th><th>السيارة</th><th>العداد عند الصيانة</th><th>الشخص الذي قام بالصيانة</th><th>النوع</th><th>العلة أو السبب</th><th>سجّل بواسطة</th><th>إجراء</th></tr></thead><tbody>' +
     rows.map(r => {
       const c = carById(r.carId);
-      return `<tr><td>${esc(fmtDate(parseISO(r.date)))}</td><td>${esc(c ? c.name : 'محذوفة')}</td><td><span class="num">${fmtNum(r.km)}</span> كم</td><td>${esc(r.person || '—')}</td><td>${esc(r.kind || 'صيانة')}</td><td class="wrap">${esc(r.reason || '—')}</td><td>${esc(r.byEmp ? (nameOfEmp(r.byEmp) || r.byEmp) : '—')}</td><td><button class="btn light sm" data-act="svcCancel" data-id="${esc(r.id)}">إلغاء</button></td></tr>`;
+      const by = esc(r.byEmp ? (nameOfEmp(r.byEmp) || r.byEmp) : '—');
+      if (svcEditId === r.id) {
+        const kinds = ['صيانة', 'إصلاح'].map(k => `<option${(r.kind || 'صيانة') === k ? ' selected' : ''}>${k}</option>`).join('');
+        return `<tr><td><input type="date" id="se-date-${esc(r.id)}" value="${esc(r.date)}"></td><td>${esc(c ? c.name : 'محذوفة')}</td>` +
+          `<td><input type="number" min="0" id="se-km-${esc(r.id)}" value="${esc(r.km)}" style="width:120px"></td>` +
+          `<td><input id="se-person-${esc(r.id)}" value="${esc(r.person || '')}"></td><td><select id="se-kind-${esc(r.id)}">${kinds}</select></td>` +
+          `<td><input id="se-reason-${esc(r.id)}" value="${esc(r.reason || '')}"></td><td>${by}</td>` +
+          `<td><button class="btn sm" data-act="svcSave" data-id="${esc(r.id)}">حفظ</button> <button class="btn light sm" data-act="svcEditCancel">إلغاء التعديل</button></td></tr>`;
+      }
+      return `<tr><td>${esc(fmtDate(parseISO(r.date)))}</td><td>${esc(c ? c.name : 'محذوفة')}</td><td><span class="num">${fmtNum(r.km)}</span> كم</td><td>${esc(r.person || '—')}</td><td>${esc(r.kind || 'صيانة')}</td><td class="wrap">${esc(r.reason || '—')}</td><td>${by}</td>` +
+        `<td><button class="btn light sm" data-act="svcEdit" data-id="${esc(r.id)}">تعديل</button> <button class="btn light sm" data-act="svcCancel" data-id="${esc(r.id)}">إلغاء</button></td></tr>`;
     }).join('') + '</tbody></table></div>';
 }
 

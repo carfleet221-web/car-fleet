@@ -3,7 +3,7 @@ const KEY = 'section-fleet-v1';
 const DB_PATH = 'fleet/state';
 const DAY = 86400000;
 const NOTE_TYPES = ['تلف أو خدش', 'صيانة مطلوبة', 'نظافة', 'وقود', 'إطارات', 'عطل كهربائي', 'أخرى'];
-let S = null, dbDoc = null, lastJson = '', hasLocal = false, pending = false, armed = null;
+let S = null, dbDoc = null, lastJson = '', hasLocal = false, pending = false, armed = null, svcEditId = null;
 // Every deletion needs two confirmations.
 const askTwice = q => confirm(q) && confirm('تأكيد نهائي: ' + q);
 

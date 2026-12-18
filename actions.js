@@ -112,6 +112,23 @@ function recordService(carId, pre = '') {
   commit();
 }
 
+// Saves an edited service record. If it is the car's latest service, the car's last service data follows it.
+function svcSave(id) {
+  const r = S.svc.find(x => x.id === id); if (!r) return;
+  const d = $('se-date-' + id).value, km = Number(normDigits($('se-km-' + id).value));
+  const person = $('se-person-' + id).value.trim(), kind = $('se-kind-' + id).value, reason = $('se-reason-' + id).value.trim();
+  if (!parseISO(d)) return msg('fleetMsg', 'حدد تاريخ الصيانة', false);
+  if (!isFinite(km) || km < 0 || $('se-km-' + id).value === '') return msg('fleetMsg', 'اكتب عداد الصيانة بالكيلومتر', false);
+  if (!person) return msg('fleetMsg', 'اكتب اسم الشخص الذي قام بالصيانة', false);
+  r.date = d; r.km = km; r.person = person; r.kind = kind; r.reason = reason;
+  const car = carById(r.carId);
+  const last = S.svc.filter(x => x.carId === r.carId).slice(-1)[0];
+  if (car && last && last.id === r.id) { car.lastSvcKm = km; car.lastSvcDate = d; }
+  svcEditId = null;
+  msg('fleetMsg', 'حُفظ تعديل الصيانة', true);
+  commit();
+}
+
 // Cancels a recorded service by mistake. If it was the car's latest service, the car returns to its previous service data.
 function cancelService(id) {
   const r = S.svc.find(x => x.id === id); if (!r) return;
@@ -851,6 +868,9 @@ document.addEventListener('click', e => {
     case 'svc': recordService(b.dataset.car); break;
     case 'svcBoard': recordService(b.dataset.car, 'b'); break;
     case 'svcCancel': cancelService(b.dataset.id); break;
+    case 'svcEdit': svcEditId = b.dataset.id; renderAll(); break;
+    case 'svcSave': svcSave(b.dataset.id); break;
+    case 'svcEditCancel': svcEditId = null; renderAll(); break;
     case 'lAdd': addLog(); break;
     case 'ret': returnLog(b.dataset.id); break;
     case 'delLog': delLog(b.dataset.id); break;
