@@ -791,7 +791,14 @@ function carBlock(car, mine) {
   const FUEL_LOGOS = { 'شل': 'logos/shell.webp', 'المها': 'logos/almaha.webp', 'نفط عمان': 'logos/omanoil.webp' };
   const fuelBadge = car.fuelCo && FUEL_LOGOS[car.fuelCo] ? `<img src="${FUEL_LOGOS[car.fuelCo]}" alt="${esc(car.fuelCo)}" style="height:44px;vertical-align:middle">` : car.fuelCo ? `<span style="display:inline-block;padding:2px 10px;border-radius:999px;background:${FUEL_COLORS[car.fuelCo] || '#555'};color:#fff;font-weight:700;font-size:13px">${esc(car.fuelCo)}</span>` : '';
   const fuelLine = fuelBadge ? `<div class="cc-line"><span class="muted">بطاقة التعبئة:</span> ${fuelBadge}</div>` : '';
-  const reading = docLine + fuelLine + (monthReadingDone(car)
+  // The car's own notes, newest first (the latest 5 are shown on the card).
+  const carNotes = (S.notes || []).filter(n => n.carId === car.id).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const notesLine = carNotes.length
+    ? `<div class="cc-line"><span class="muted">ملاحظات السيارة (${fmtNum(carNotes.length)}):</span>` +
+      carNotes.slice(0, 5).map(n => `<div style="margin-top:3px;font-size:13px">• <b>${esc(n.type || 'ملاحظة')}</b>: ${esc(n.text || '—')} <span class="muted">(${esc(String(n.at || '').slice(0, 10))})</span></div>`).join('') +
+      (carNotes.length > 5 ? `<div class="muted" style="font-size:12px">وغيرها ${fmtNum(carNotes.length - 5)} ملاحظة في تبويب لوحة الشهر</div>` : '') + '</div>'
+    : '';
+  const reading = docLine + fuelLine + notesLine + (monthReadingDone(car)
     ? `<div class="cc-line muted">عداد هذا الشهر: <span class="num">${fmtNum(car.km)}</span> كم</div>`
     : '<div class="cc-line" style="color:#c62828;font-weight:bold">لم يُكتب عداد هذا الشهر</div>');
   const toConfirm = !!open && !!open.pending && open.pending.to === currentName();
