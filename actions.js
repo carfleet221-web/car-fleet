@@ -110,15 +110,18 @@ function loadOcr() {
   return ocrLoading;
 }
 
-// Finds the dates in the text. The expiry is the latest date on the ownership picture.
-function expiryFromText(text) {
+// Finds every full date in the text (sorted, no repeats). The reader may see more than one date on the card.
+function datesFromText(text) {
   const t = normDigits(text);
   const found = [];
   const add = (y, m, d) => { const dt = new Date(+y, +m - 1, +d); if (dt.getFullYear() == +y && dt.getMonth() == +m - 1 && dt.getDate() == +d) found.push(y + '-' + pad(+m) + '-' + pad(+d)); };
   (t.match(/\b(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})\b/g) || []).forEach(x => { const p = x.split(/[\/\-.]/); add(p[0], p[1], p[2]); });
   (t.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})\b/g) || []).forEach(x => { const p = x.split(/[\/\-.]/); add(p[2], p[1], p[0]); });
-  return found.sort().slice(-1)[0] || '';
+  return [...new Set(found)].sort();
 }
+
+// Dates the reader found; when there is more than one, the user picks the expiry (it is the later one at the bottom left of the card).
+let docCands = {};
 
 async function readDocExpiry(carId) {
   const car = carById(carId); if (!car || !car.docPhoto) return msg('docMsg', 'أضف صورة الملكية أولاً', false);
@@ -126,10 +129,16 @@ async function readDocExpiry(carId) {
   try {
     await loadOcr();
     const r = await Tesseract.recognize(car.docPhoto, 'ara+eng');
-    const d = expiryFromText(r.data.text);
-    if (!d) return msg('docMsg', 'لم أجد تاريخاً واضحاً في الصورة، اكتب تاريخ الانتهاء يدوياً', false);
-    car.docExpiry = d;
-    msg('docMsg', 'قُرئ تاريخ الانتهاء: ' + d + ' (يمكنك تعديله)', true);
+    const list = datesFromText(r.data.text);
+    if (!list.length) return msg('docMsg', 'لم أجد تاريخاً واضحاً في الصورة، اكتب تاريخ الانتهاء يدوياً', false);
+    car.docExpiry = list[list.length - 1];
+    if (list.length > 1) {
+      docCands[car.id] = list;
+      msg('docMsg', 'وُجدت أكثر من تاريخ. اختر تاريخ الانتهاء من الأزرار تحت السيارة', false);
+    } else {
+      delete docCands[car.id];
+      msg('docMsg', 'قُرئ تاريخ الانتهاء: ' + list[0] + ' (يمكنك تعديله)', true);
+    }
     commit();
   } catch (e) {
     msg('docMsg', 'تعذّرت القراءة التلقائية، اكتب تاريخ الانتهاء يدوياً', false);
@@ -951,6 +960,7 @@ document.addEventListener('click', e => {
     case 'svc': recordService(b.dataset.car); break;
     case 'svcCancel': cancelService(b.dataset.id); break;
     case 'docRead': readDocExpiry(b.dataset.car); break;
+    case 'docPick': { const c = carById(b.dataset.car); if (c) { c.docExpiry = b.dataset.date; delete docCands[c.id]; msg('docMsg', 'اختير تاريخ الانتهاء: ' + b.dataset.date, true); commit(); } break; }
     case 'maintOpen': maintOpenCar = maintOpenCar === b.dataset.car ? null : b.dataset.car; renderAll(); break;
     case 'docClear': { const c = carById(b.dataset.car); if (c && askTwice('حذف هذه الصورة؟')) { c[b.dataset.dk] = ''; commit(); } break; }
     case 'svcEdit': svcEditId = b.dataset.id; renderAll(); break;

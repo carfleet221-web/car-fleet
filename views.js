@@ -266,7 +266,8 @@ function docsCardHtml() {
       : '<span class="pill ok">سارية</span>';
     const thumb = d => d ? `<img src="${esc(d)}" alt="" style="width:110px;height:72px;object-fit:cover;border-radius:6px;display:block;margin-bottom:4px">` : '';
     return `<tr><td class="wrap"><b>${esc(c.name)}</b></td>` +
-      `<td><input type="date" data-field="docExpiry" data-car="${id}" value="${esc(c.docExpiry || '')}"><div style="margin-top:4px">${pill}</div></td>` +
+      `<td><input type="date" data-field="docExpiry" data-car="${id}" value="${esc(c.docExpiry || '')}"><div style="margin-top:4px">${pill}</div>` +
+      (docCands[c.id] ? `<div class="muted" style="margin-top:6px">اختر تاريخ الانتهاء:</div>` + docCands[c.id].map(d => `<button class="btn light sm" style="margin:2px" data-act="docPick" data-car="${id}" data-date="${esc(d)}">${esc(fmtDate(parseISO(d)))}</button>`).join('') : '') + `</td>` +
       `<td class="wrap">${thumb(c.docPhoto)}<input type="file" accept="image/*" data-docfile="${id}" data-dk="docPhoto" style="font-size:12px">` +
       `<div style="margin-top:4px"><button class="btn light sm" data-act="docRead" data-car="${id}">قراءة تاريخ الانتهاء</button> ${c.docPhoto ? `<button class="btn light sm" data-act="docClear" data-car="${id}" data-dk="docPhoto">حذف الصورة</button>` : ''}</div></td>` +
       `<td class="wrap">${thumb(c.fuelPhoto)}<input type="file" accept="image/*" data-docfile="${id}" data-dk="fuelPhoto" style="font-size:12px">` +
