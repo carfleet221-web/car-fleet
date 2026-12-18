@@ -390,18 +390,22 @@ function saveBoardKm(carId) {
 // A maintenance (صيانة) starts a new service cycle, as the fleet tab does; a repair (إصلاح) does not.
 function saveMaint(carId) {
   const car = carById(carId); if (!car) return;
+  const typed = $('bk-' + carId);
+  if (!typed || typed.value.trim() === '') return msg('bkErr-' + carId, 'اكتب الكيلومتر أولاً', false);
   const k = panelKm(car);
   if (k.err) return msg('bkErr-' + carId, k.err, false);
   const kind = $('mKind-' + carId).value === 'إصلاح' ? 'إصلاح' : 'صيانة';
   const reason = $('mReason-' + carId).value.trim();
+  const who = ($('mPerson-' + carId) ? $('mPerson-' + carId).value : '').trim();  // the person who took the car: from the list or typed
   if (!currentName()) return msg('bkErr-' + carId, 'سجّل دخولك أولاً', false);
+  if (!who) return msg('bkErr-' + carId, 'اختر اسم الشخص الذي أوصل السيارة أو اكتبه', false);
   if (!reason) return msg('bkErr-' + carId, 'اكتب العلة أو سبب الصيانة', false);
   const d = todayISO();
   if (k.km > (+car.km || 0)) setKm(car, k.km, 'من اللوحة');
   if (kind === 'صيانة') { car.lastSvcKm = k.km; car.lastSvcDate = d; car.maintDate = ''; }
-  S.svc.push({ id: uid(), carId, date: d, km: k.km, person: currentName(), byEmp: currentEmp(), kind, reason });
+  S.svc.push({ id: uid(), carId, date: d, km: k.km, person: who, byEmp: currentEmp(), kind, reason });
   kmOpenCar = hoOpenCar = null;
-  boardNote = 'سُجّل ' + kind + ' لـ ' + car.name + ' باسمك';
+  boardNote = 'سُجّل ' + kind + ' لـ ' + car.name + ' باسم ' + who;
   commit();
 }
 
