@@ -292,7 +292,6 @@ function renderFleet() {
   $('fleetOut').innerHTML =
     (cars.some(c => !(+c.km)) ? `<div class="card" style="margin-bottom:12px"><b>عند بدء التشغيل:</b> أدخل عداد كل سيارة وعداد آخر صيانة وفترة الصيانة (5000 أو 10000 كم) ومكان الصيانة ورقم مركز الصيانة في تبويب الإعدادات.</div>` : '') +
     `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));margin-top:12px">${cars.map(carCard).join('')}</div>` +
-    docsCardHtml() +
     `<div class="card" style="margin-top:12px"><h2>سجل الصيانة</h2>${svcTable()}</div>` +
     `<div class="card" style="margin-top:12px"><h2>سجل قراءات العداد</h2>${kmLogTable()}</div>`;
 }
@@ -1024,6 +1023,14 @@ function renderSettings() {
       field('فترة الصيانة (أيام)', 'intervalDays', periodDays(c)) +
       field('التنبيه قبل (كم)', 'alertKm', c.alertKm) +
       field('التنبيه قبل (أيام)', 'alertDays', c.alertDays) +
+      `<label class="f"><span>تاريخ انتهاء الملكية</span><input type="date" data-field="docExpiry" data-car="${id}" value="${esc(c.docExpiry || '')}"></label>` +
+      `<label class="f"><span>شركة التعبئة</span><select data-field="fuelCo" data-car="${id}"><option value="">— اختر —</option>${FUEL_COS.map(x => `<option${c.fuelCo === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>` +
+      `<div style="grid-column:1/-1"><button class="btn light sm" data-act="docRead" data-car="${id}">قراءة تاريخ الانتهاء من صورة الملكية</button>` +
+      (docCands[c.id] ? ' ' + docCands[c.id].map(d => `<button class="btn light sm" style="margin:2px" data-act="docPick" data-car="${id}" data-date="${esc(d)}">${esc(fmtDate(parseISO(d)))}</button>`).join('') : '') +
+      `<div class="err" id="docMsg"></div></div>` +
+      `<div class="f"><span>صورة السيارة</span>${c.photo ? `<img src="${esc(c.photo)}" alt="" style="width:110px;height:72px;object-fit:cover;border-radius:6px;display:block;margin-bottom:4px">` : ''}<input type="file" accept="image/*" data-photo="${id}" style="font-size:13px"></div>` +
+      `<div class="f"><span>صورة الملكية</span>${c.docPhoto ? `<img src="${esc(c.docPhoto)}" alt="" style="width:110px;height:72px;object-fit:cover;border-radius:6px;display:block;margin-bottom:4px"><button class="btn light sm" data-act="docClear" data-car="${id}" data-dk="docPhoto">حذف الصورة</button>` : ''}<input type="file" accept="image/*" data-docfile="${id}" data-dk="docPhoto" style="font-size:13px"></div>` +
+      `<div class="f"><span>بطاقة التعبئة</span>${c.fuelPhoto ? `<img src="${esc(c.fuelPhoto)}" alt="" style="width:110px;height:72px;object-fit:cover;border-radius:6px;display:block;margin-bottom:4px"><button class="btn light sm" data-act="docClear" data-car="${id}" data-dk="fuelPhoto">حذف الصورة</button>` : ''}<input type="file" accept="image/*" data-docfile="${id}" data-dk="fuelPhoto" style="font-size:13px"></div>` +
       `</div>` : '';
     return `<div class="card" style="margin-bottom:8px;padding:10px">${head}${body}</div>`;
   }).join('') || '<div class="muted">لا توجد سيارات بعد.</div>';
