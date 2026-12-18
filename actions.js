@@ -292,7 +292,8 @@ function addPerson() {
   if (list.includes(name)) return msg('staffMsg', 'الموظف موجود مسبقاً', false);
   S.namesText = list.concat([name]).join('\n');
   if (no) S.empIds = Object.assign({}, S.empIds || {}, { [name]: no });
-  msg('staffMsg', 'أُضيف ' + name + ' وهو بدون مجموعة', true);
+  setGroupsFrom(groupsList().concat([[name]]));  // a new person gets a group of his own
+  msg('staffMsg', 'أُضيف ' + name + ' ومعه مجموعته الخاصة', true);
   commit();
 }
 
@@ -328,8 +329,11 @@ function setMember(gi, slot, name) {
       if (!groups[j].length) emptied.push(j);
     }
   }
+  const displaced = cur[slot] && cur[slot] !== name && !members.includes(cur[slot]) ? cur[slot] : '';
   groups[gi] = members;
-  setGroupsFrom(groups.filter((g, i) => !emptied.includes(i)));
+  const kept = groups.filter((g, i) => !emptied.includes(i));
+  if (displaced) kept.push([displaced]);  // he stays on the staff list with his own group
+  setGroupsFrom(kept);
   msg('staffMsg', name ? 'نُقل ' + name + ' إلى G' + (gi + 1) : 'أُزيل فرد من G' + (gi + 1), true);
   commit();
 }
