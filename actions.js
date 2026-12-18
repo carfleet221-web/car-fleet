@@ -621,10 +621,18 @@ function openPic(carId) {
   const car = carById(carId); if (!car) return;
   // The car photo, then the ownership photo and the fuel card photo when they exist.
   const pic = (src, label) => `<div style="margin-top:12px"><div class="muted" style="margin-bottom:4px">${label}</div><img src="${esc(src)}" alt="" style="display:block;max-width:90vw;max-height:45vh;object-fit:contain;margin:0 auto"></div>`;
+  // Attach or replace a picture: from the phone's files or gallery, or from the camera.
+  const id = esc(car.id);
+  const attach = (label, attrs) => `<div style="margin-top:6px"><label class="f" style="display:block"><span>${label}</span><input type="file" accept="image/*" ${attrs} style="font-size:13px"></label></div>`;
+  const pickers = (title, plainAttr, camAttr) =>
+    `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:8px"><div style="font-weight:bold">${title}</div>` +
+    attach('من الهاتف (المعرض أو الملفات)', plainAttr) + attach('من الكاميرا', camAttr + ' capture="environment"') + '</div>';
   $('picBody').innerHTML = (car.photo ? pic(car.photo, 'صورة السيارة') : '<div class="muted">لا توجد صورة لهذه السيارة</div>') +
     (car.docPhoto ? pic(car.docPhoto, 'صورة الملكية') : '') +
     (car.fuelPhoto ? pic(car.fuelPhoto, 'بطاقة التعبئة') : '') +
-    `<div style="font-size:22px;font-weight:bold;margin-top:10px">${esc(car.name)}</div>`;
+    `<div style="font-size:22px;font-weight:bold;margin-top:10px">${esc(car.name)}</div>` +
+    pickers('إرفاق صورة السيارة', `data-photo="${id}"`, `data-photo="${id}"`) +
+    pickers('إرفاق صورة الملكية', `data-docfile="${id}" data-dk="docPhoto"`, `data-docfile="${id}" data-dk="docPhoto"`);
   $('picView').style.display = 'flex';
 }
 
