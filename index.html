@@ -28,7 +28,6 @@
   <nav role="tablist">
     <button class="tab" role="tab" data-tab="board" aria-selected="true">لوحة الشهر</button>
     <button class="tab" role="tab" data-tab="settings" aria-selected="false">الإعدادات</button>
-    <button class="tab" role="tab" data-tab="pm" aria-selected="false">جدول PM</button>
     <button class="tab" role="tab" data-tab="sb" aria-selected="false">جدول Standby</button>
   </nav>
 </header>
@@ -83,6 +82,12 @@
   </section>
 
   <section class="panel" id="panel-settings">
+    <h2 class="sec-title">جدول PM</h2>
+    <div class="card">
+      <p class="muted" style="margin:10px 0 0">كل شهر تستلم كل مجموعة سيارة، وتنتقل السيارات إلى المجموعة التالية في الشهر الذي يليه، فلا يستلم أحد السيارة نفسها مرتين متتاليتين.</p>
+    </div>
+    <p class="muted" style="margin:0 0 12px">جدول PM يُحسب تلقائياً من المجموعات. لاستيراد المجموعات استخدم تبويب الموظفين والمجموعات.</p>
+    <div id="pmOut" data-live></div>
     <h2 class="sec-title">الأسطول والصيانة <span id="alertBadge"></span></h2>
     <div class="card"><h2>تصدير Excel</h2><div class="sub">كل قاعدة بيانات تُصدَّر في ملف Excel منفصل، أو كلها في ملف واحد بأوراق منفصلة.</div><div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><button class="btn light sm" data-act="xlsx" data-id="cars">الأسطول</button> <button class="btn light sm" data-act="xlsx" data-id="svc">سجل الخدمة</button> <button class="btn light sm" data-act="xlsx" data-id="logs">سجل الاستلام</button> <button class="btn light sm" data-act="xlsx" data-id="notes">الملاحظات</button> <button class="btn light sm" data-act="xlsx" data-id="kmLog">سجل العداد</button> <button class="btn light sm" data-act="xlsx" data-id="roster">جدول Standby</button> <button class="btn light sm" data-act="xlsx" data-id="sbGroups">فرق Standby</button> <button class="btn light sm" data-act="xlsx" data-id="pmGroups">مجموعات PM</button> <button class="btn sm" data-act="xlsxAll">تصدير كل القواعد في ملف واحد</button></div><div id="xlsxMsg"></div></div>
     <div class="card">
@@ -197,14 +202,6 @@
     <div id="logOut" data-live></div>
   </section>
 
-  <section class="panel" id="panel-pm">
-    <div class="card">
-      <p class="muted" style="margin:10px 0 0">كل شهر تستلم كل مجموعة سيارة، وتنتقل السيارات إلى المجموعة التالية في الشهر الذي يليه، فلا يستلم أحد السيارة نفسها مرتين متتاليتين.</p>
-    </div>
-    <p class="muted" style="margin:0 0 12px">جدول PM يُحسب تلقائياً من المجموعات. لاستيراد المجموعات استخدم تبويب الموظفين والمجموعات.</p>
-    <div id="pmOut" data-live></div>
-  </section>
-
   <section class="panel" id="panel-sb">
     <div class="card">
       <h2>إضافة مناوبة</h2>
@@ -240,10 +237,10 @@
 <datalist id="personList"></datalist>
 <datalist id="sbPersonList"></datalist>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="core.js?v=20261218zl"></script>
-<script src="views.js?v=20261218zl"></script>
-<script src="actions.js?v=20261218zl"></script>
-<script src="imports.js?v=20261218zl"></script>
+<script src="core.js?v=20261218zm"></script>
+<script src="views.js?v=20261218zm"></script>
+<script src="actions.js?v=20261218zm"></script>
+<script src="imports.js?v=20261218zm"></script>
 <footer style="margin:24px 0 12px;padding:10px;text-align:center;font-size:13px;color:#6b7280;border-top:1px solid #e5e7eb">تصميم وتطوير: <b>Mahmood Said Fadhil Al Khusaibi</b> · الرقم الوظيفي 27232 · adamnet98221@gmail.com</footer>
 </body>
 </html>
