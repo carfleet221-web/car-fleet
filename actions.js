@@ -382,6 +382,8 @@ function handoverCar(carId, to) {
   if (!open || !holdsCar(open)) return msg('bkErr-' + carId, 'السيارة ليست مستلمة منك الآن', false);
   if (open.pending) return msg('bkErr-' + carId, 'التسليم بانتظار تأكيد ' + open.pending.to, false);
   if (!to || to === currentName() || !staffNameList().includes(to)) return msg('bkErr-' + carId, 'اختر اسماً من قائمة الموظفين', false);
+  const typed = $('bk-' + carId);
+  if (!typed || typed.value.trim() === '') return msg('bkErr-' + carId, 'اكتب رقم العداد أولاً، ثم سلّم السيارة', false);
   const k = panelKm(car);
   if (k.err) return msg('bkErr-' + carId, k.err, false);
   if (k.km < (+open.recvKm || 0)) return msg('bkErr-' + carId, 'عداد التسليم أقل من عداد الاستلام (' + fmtNum(open.recvKm) + ' كم)', false);
