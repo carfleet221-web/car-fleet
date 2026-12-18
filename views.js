@@ -786,7 +786,7 @@ function carBlock(car, mine) {
     : '';
   const photo = car.photo
     ? `<img src="${esc(car.photo)}" alt="">`
-    : `<span class="cc-noimg">بدون صورة</span>`;
+    : `<img src="logos/omantel.png" alt="عمانتل" style="width:100%;height:100%;object-fit:contain;background:#fff">`;
   // Ownership expiry warning: shown on the car's card when the ownership ends within 30 days or has ended.
   const docDays = car.docExpiry ? daysBetween(new Date(), parseISO(car.docExpiry)) : null;
   const docLine = docDays !== null && docDays <= 30
