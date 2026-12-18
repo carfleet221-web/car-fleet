@@ -530,8 +530,8 @@ function staffEditor(g) {
     '<h2 style="margin-top:14px">استيراد قائمة الموظفين من ملف (يستبدل القائمة)</h2>' +
     '<p class="muted" style="margin:0 0 8px">ملف Excel أو CSV: في كل سطر الرقم الوظيفي والاسم والبريد (بأي ترتيب). بعد الاستيراد اضغط توليد المجموعات.</p>' +
     '<input type="file" accept=".xlsx,.xls,.csv" data-staff-file="1" style="margin-bottom:12px">' +
-    '<h2 style="margin-top:14px">لصق الأرقام الوظيفية والبريد من الجدول</h2>' +
-    '<p class="muted" style="margin:0 0 8px">الصق الأعمدة بالترتيب: الرقم الوظيفي، الاسم، البريد الإلكتروني (كما في Excel).</p>' +
+    '<h2 style="margin-top:14px">لصق قائمة الموظفين من الجدول (تستبدل القائمة)</h2>' +
+    '<p class="muted" style="margin:0 0 8px">الصق الجدول كما هو من Excel بأي ترتيب للأعمدة (الاسم، معرّف الدخول، الرقم الوظيفي، البريد). بعد الاستيراد اضغط توليد المجموعات.</p>' +
     '<textarea id="staffPaste" rows="6" style="width:100%"></textarea>' +
     '<div style="margin:6px 0 12px"><button class="btn" data-act="staffPaste">حفظ الأرقام من اللصق</button></div>' +
     '<h2 style="margin-top:14px">إضافة موظف</h2><div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">' +

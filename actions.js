@@ -833,6 +833,15 @@ function handleStaffFile(input) {
 // Saves staff numbers and emails from pasted rows: number, name, email (tab-separated, as copied from Excel).
 function importStaffPaste() {
   const raw = ($('staffPaste') || {}).value || '';
+  const rows = raw.split('\n').map(l => l.split('\t')).filter(c => c.some(x => x.trim()));
+  if (!rows.length) return msg('staffMsg', 'الصق الجدول أولاً', false);
+  importStaffRows(rows);
+  $('staffPaste').value = '';
+}
+
+// Old paste logic (kept for reference; the paste box uses importStaffRows now).
+function importStaffPasteOld() {
+  const raw = ($('staffPaste') || {}).value || '';
   const rows = raw.split('\n').map(l => l.split('\t').map(x => x.trim())).filter(c => c.length >= 2 && c[0] && c[1]);
   if (!rows.length) return msg('staffMsg', 'الصق الجدول أولاً (الرقم، الاسم، البريد)', false);
   const ids = Object.assign({}, S.empIds || {}), mails = Object.assign({}, S.empMail || {});
