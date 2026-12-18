@@ -776,9 +776,14 @@ function carBlock(car, mine) {
   const photo = car.photo
     ? `<img src="${esc(car.photo)}" alt="">`
     : `<span class="cc-noimg">بدون صورة</span>`;
-  const reading = monthReadingDone(car)
+  // Ownership expiry warning: shown on the car's card when the ownership ends within 30 days or has ended.
+  const docDays = car.docExpiry ? daysBetween(new Date(), parseISO(car.docExpiry)) : null;
+  const docLine = docDays !== null && docDays <= 30
+    ? `<div class="cc-line" style="color:${docDays < 0 ? '#c62828' : '#b45309'};font-weight:bold">${docDays < 0 ? 'انتهت ملكية السيارة، يجب تجديدها فوراً' : 'تنتهي ملكية السيارة بعد ' + docDays + ' يوم (' + esc(fmtDate(parseISO(car.docExpiry))) + ')'}</div>`
+    : '';
+  const reading = docLine + (monthReadingDone(car)
     ? `<div class="cc-line muted">عداد هذا الشهر: <span class="num">${fmtNum(car.km)}</span> كم</div>`
-    : '<div class="cc-line" style="color:#c62828;font-weight:bold">لم يُكتب عداد هذا الشهر</div>';
+    : '<div class="cc-line" style="color:#c62828;font-weight:bold">لم يُكتب عداد هذا الشهر</div>');
   const toConfirm = !!open && !!open.pending && open.pending.to === currentName();
   const iHold = !!open && holdsCar(open), pendingNow = iHold && !!open.pending;
   const canRecv = !!currentName() && !iHold && !toConfirm && (!open || car.type === 'PM');
@@ -883,7 +888,7 @@ function renderBoard() {
     h += '<h2 style="margin-top:14px">السيارات الاحتياطية (Standby)</h2><div class="gr-list">' +
       sb.map((c, si) => { const sc = colorAt(si + 4); return `<div class="gr-row" style="border-right:6px solid ${sc}"><div class="gr-label" style="background:${sc}22;color:${sc}">احتياط ${si + 1}</div>${carBlock(c, mineIds.has(c.id))}</div>`; }).join('') + '</div>';
   }
-  out.innerHTML = docWarnHtml() + h;
+  out.innerHTML = h;
   const mm = $('monthMaintOut'); if (mm) mm.innerHTML = monthMaintHtml();
 }
 
