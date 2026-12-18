@@ -628,8 +628,6 @@ function openPic(carId) {
     `<div style="margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:10px 12px"><div style="font-size:16px;font-weight:bold">${title}</div>` +
     attach('من الهاتف (المعرض أو الملفات)', plainAttr) + attach('من الكاميرا', camAttr + ' capture="environment"') + '</div>';
   $('picBody').innerHTML = (car.photo ? pic(car.photo, 'صورة السيارة') : '<div class="muted">لا توجد صورة لهذه السيارة</div>') +
-    (car.docPhoto ? pic(car.docPhoto, 'صورة الملكية') : '') +
-    (car.fuelPhoto ? pic(car.fuelPhoto, 'بطاقة التعبئة') : '') +
     `<div style="font-size:22px;font-weight:bold;margin-top:10px">${esc(car.name)}</div>` +
     pickers('إرفاق صورة السيارة', `data-photo="${id}"`, `data-photo="${id}"`) +
     pickers('إرفاق صورة الملكية', `data-docfile="${id}" data-dk="docPhoto"`, `data-docfile="${id}" data-dk="docPhoto"`);
