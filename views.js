@@ -231,7 +231,7 @@ function carTable(cars) {
 function kmLogTable() {
   const rows = (S.kmLog || []).slice().reverse().slice(0, 40);
   if (!rows.length) return '<div class="muted">لا توجد قراءات مسجلة بعد.</div>';
-  return '<div class="tbl"><table><thead><tr><th>التاريخ والوقت</th><th>السيارة</th><th>العداد (كم)</th><th>كتبه</th><th>من أين</th></tr></thead><tbody>' +
+  return '<div class="tbl"><table class="kmlog"><thead><tr><th>التاريخ والوقت</th><th>السيارة</th><th>العداد (كم)</th><th>كتبه</th><th>من أين</th></tr></thead><tbody>' +
     rows.map(r => {
       const c = carById(r.carId);
       return `<tr><td>${esc(fmtDT(r.at))}</td><td>${esc(c ? c.name : 'محذوفة')}</td><td><span class="num">${fmtNum(r.km)}</span></td><td>${esc(r.by || '—')}</td><td>${esc(r.how || '—')}</td></tr>`;

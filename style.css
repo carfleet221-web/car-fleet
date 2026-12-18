@@ -210,3 +210,11 @@ body.viewer input, body.viewer select, body.viewer textarea { pointer-events: no
   .btn{font-size:13px;padding:6px 10px}
   .tab{font-size:13px;padding:6px 9px}
 }
+
+/* Odometer log: compact on the phone; words are never split letter by letter */
+.kmlog{font-size:13px}
+.kmlog th,.kmlog td{white-space:normal;overflow-wrap:normal;word-break:normal;padding:6px}
+.kmlog td:nth-child(1),.kmlog td:nth-child(3){white-space:nowrap}
+@media (max-width:640px){
+  .kmlog th:last-child,.kmlog td:last-child{display:none}
+}
