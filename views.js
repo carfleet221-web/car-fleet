@@ -585,6 +585,7 @@ function renderWho() {
 
 // The board's odometer form: one car at a time, opened by tapping the car it belongs to.
 let kmOpenCar = null;
+let noteOpenCar = null;  // car whose note form is open on the month board
 let maintOpenCar = null;
 // The handover panel open on a car card (only one at a time).
 let hoOpenCar = null;
@@ -798,7 +799,17 @@ function carBlock(car, mine) {
       carNotes.slice(0, 5).map(n => `<div style="margin-top:3px;font-size:13px">• <b>${esc(n.type || 'ملاحظة')}</b>: ${esc(n.text || '—')} <span class="muted">(${esc(String(n.at || '').slice(0, 10))})</span></div>`).join('') +
       (carNotes.length > 5 ? `<div class="muted" style="font-size:12px">وغيرها ${fmtNum(carNotes.length - 5)} ملاحظة في تبويب لوحة الشهر</div>` : '') + '</div>'
     : '';
-  const reading = docLine + fuelLine + notesLine + (monthReadingDone(car)
+  // Add a note to this car from its card (same rules as the notes card).
+  const noteOpen = noteOpenCar === car.id;
+  const noteBtn = `<button class="btn light sm" style="margin-top:6px" data-act="noteOpen" data-car="${esc(car.id)}">${noteOpen ? 'إخفاء الملاحظة' : 'إضافة ملاحظة'}</button>`;
+  const noteForm = noteOpen
+    ? `<div style="margin-top:6px;display:grid;gap:6px">` +
+      `<select id="cnType-${esc(car.id)}"><option value="">اختر نوع الملاحظة</option>${NOTE_TYPES.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}</select>` +
+      `<input id="cnText-${esc(car.id)}" placeholder="تفاصيل الملاحظة (اختياري)">` +
+      `<button class="btn sm" data-act="cNoteSave" data-car="${esc(car.id)}">حفظ الملاحظة</button>` +
+      `<div class="err" id="cnErr-${esc(car.id)}"></div></div>`
+    : '';
+  const reading = docLine + fuelLine + notesLine + noteBtn + noteForm + (monthReadingDone(car)
     ? `<div class="cc-line muted">عداد هذا الشهر: <span class="num">${fmtNum(car.km)}</span> كم</div>`
     : '<div class="cc-line" style="color:#c62828;font-weight:bold">لم يُكتب عداد هذا الشهر</div>');
   const toConfirm = !!open && !!open.pending && open.pending.to === currentName();

@@ -871,6 +871,16 @@ function addNote() {
   commit();
 }
 
+// Save a note written on a car's card on the month board.
+function saveCardNote(carId) {
+  const car = carById(carId); if (!car) return;
+  const type = ($('cnType-' + carId) || {}).value || '', text = (($('cnText-' + carId) || {}).value || '').trim();
+  if (!type) return msg('cnErr-' + carId, 'اختر نوع الملاحظة', false);
+  S.notes.push({ id: uid(), carId, type, text, by: currentName(), byEmp: currentEmp(), at: nowLocal() });
+  noteOpenCar = null;
+  commit();
+}
+
 function delNote(id) {
   if (!askTwice('حذف هذه الملاحظة نهائياً؟')) return;
   S.notes = S.notes.filter(n => n.id !== id);
@@ -1011,6 +1021,8 @@ document.addEventListener('click', e => {
     case 'staffImport': importStaff(); break;
     case 'logImport': importLogs(); break;
     case 'noteAdd': addNote(); break;
+    case 'noteOpen': noteOpenCar = noteOpenCar === b.dataset.car ? null : b.dataset.car; renderBoard(); break;
+    case 'cNoteSave': saveCardNote(b.dataset.car); break;
     case 'delNote': delNote(b.dataset.id); break;
     case 'delRoster': if (askTwice('حذف هذا السطر من المناوبة؟')) { S.roster = S.roster.filter(r => r.id !== b.dataset.id); commit(); } break;
     case 'delRosterFile': if (askTwice('حذف هذا الملف وكل أيامه من المناوبة؟')) delRosterFile(b.dataset.key); break;
