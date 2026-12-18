@@ -198,10 +198,10 @@ function carCard(car) {
 function svcTable() {
   const rows = S.svc.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 40);
   if (!rows.length) return '<div class="muted">لا توجد صيانات مسجلة بعد.</div>';
-  return '<div class="tbl"><table><thead><tr><th>التاريخ</th><th>السيارة</th><th>العداد عند الصيانة</th><th>الشخص الذي قام بالصيانة</th><th>النوع</th><th>العلة أو السبب</th><th>سجّل بواسطة</th></tr></thead><tbody>' +
+  return '<div class="tbl"><table><thead><tr><th>التاريخ</th><th>السيارة</th><th>العداد عند الصيانة</th><th>الشخص الذي قام بالصيانة</th><th>النوع</th><th>العلة أو السبب</th><th>سجّل بواسطة</th><th>إجراء</th></tr></thead><tbody>' +
     rows.map(r => {
       const c = carById(r.carId);
-      return `<tr><td>${esc(fmtDate(parseISO(r.date)))}</td><td>${esc(c ? c.name : 'محذوفة')}</td><td><span class="num">${fmtNum(r.km)}</span> كم</td><td>${esc(r.person || '—')}</td><td>${esc(r.kind || 'صيانة')}</td><td class="wrap">${esc(r.reason || '—')}</td><td>${esc(r.byEmp ? (nameOfEmp(r.byEmp) || r.byEmp) : '—')}</td></tr>`;
+      return `<tr><td>${esc(fmtDate(parseISO(r.date)))}</td><td>${esc(c ? c.name : 'محذوفة')}</td><td><span class="num">${fmtNum(r.km)}</span> كم</td><td>${esc(r.person || '—')}</td><td>${esc(r.kind || 'صيانة')}</td><td class="wrap">${esc(r.reason || '—')}</td><td>${esc(r.byEmp ? (nameOfEmp(r.byEmp) || r.byEmp) : '—')}</td><td><button class="btn light sm" data-act="svcCancel" data-id="${esc(r.id)}">إلغاء</button></td></tr>`;
     }).join('') + '</tbody></table></div>';
 }
 
@@ -836,7 +836,7 @@ function renderBoard() {
 function monthMaintRows() {
   const ym = todayISO().slice(0, 7);
   const rows = [];
-  S.svc.filter(r => String(r.date || '').slice(0, 7) === ym).forEach(r => rows.push({ d: String(r.date), car: r.carId, kind: 'صيانة' + (r.kind ? ' - ' + r.kind : ''), reason: r.reason || '—', by: r.person || '—' }));
+  S.svc.filter(r => String(r.date || '').slice(0, 7) === ym).forEach(r => rows.push({ d: String(r.date), car: r.carId, kind: 'صيانة' + (r.kind ? ' - ' + r.kind : ''), reason: r.reason || '—', by: r.person || '—', svcId: r.id }));
   S.notes.filter(n => String(n.at || '').slice(0, 7) === ym).forEach(n => rows.push({ d: String(n.at).slice(0, 10), car: n.carId, kind: n.type || 'ملاحظة', reason: n.text || '—', by: n.by || '—' }));
   return rows.sort((a, b) => b.d.localeCompare(a.d));
 }
@@ -845,8 +845,8 @@ function monthMaintHtml() {
   const head = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><h2 style="margin:0">صيانة وملاحظات هذا الشهر</h2><button class="btn light sm" data-act="monthExport">تصدير Excel</button></div>';
   if (!rows.length) return '<div class="card">' + head + '<div class="muted">لا توجد صيانة أو ملاحظات هذا الشهر.</div><div id="monthMsg"></div></div>';
   return '<div class="card">' + head +
-    '<div class="tbl"><table><thead><tr><th>التاريخ</th><th>السيارة</th><th>النوع</th><th>العلة أو السبب</th><th>بواسطة</th></tr></thead><tbody>' +
-    rows.map(r => { const c = carById(r.car); return `<tr><td>${esc(fmtDate(parseISO(r.d)))}</td><td>${esc(c ? c.name : 'محذوفة')}</td><td>${esc(r.kind)}</td><td class="wrap">${esc(r.reason)}</td><td>${esc(r.by)}</td></tr>`; }).join('') +
+    '<div class="tbl"><table><thead><tr><th>التاريخ</th><th>السيارة</th><th>النوع</th><th>العلة أو السبب</th><th>بواسطة</th><th>إجراء</th></tr></thead><tbody>' +
+    rows.map(r => { const c = carById(r.car); return `<tr><td>${esc(fmtDate(parseISO(r.d)))}</td><td>${esc(c ? c.name : 'محذوفة')}</td><td>${esc(r.kind)}</td><td class="wrap">${esc(r.reason)}</td><td>${esc(r.by)}</td><td>${r.svcId ? `<button class="btn light sm" data-act="svcCancel" data-id="${esc(r.svcId)}">إلغاء</button>` : ''}</td></tr>`; }).join('') +
     '</tbody></table></div><div id="monthMsg"></div></div>';
 }
 

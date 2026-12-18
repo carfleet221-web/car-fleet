@@ -102,11 +102,26 @@ function recordService(carId, pre = '') {
   if (!parseISO(d)) { msg(errId, 'حدد تاريخ الصيانة', false); return; }
   if (raw === '' || !isFinite(km) || km < 0) { msg(errId, 'اكتب عداد الصيانة بالكيلومتر (إلزامي)', false); return; }
   if (!person) { msg(errId, 'اكتب اسم الشخص الذي قام بالصيانة', false); return; }
+  if (!confirm('تثبيت إتمام الصيانة لـ ' + car.name + ' بتاريخ ' + d + ' وعداد ' + fmtNum(km) + ' كم؟')) return;
+  const prev = { lastSvcKm: car.lastSvcKm, lastSvcDate: car.lastSvcDate, maintDate: car.maintDate };
   car.lastSvcKm = km; car.lastSvcDate = d;
   car.maintDate = '';  // a finished service starts a new cycle, counted from this date and odometer
   if (km > (+car.km || 0)) setKm(car, km, 'صيانة');
-  S.svc.push({ id: uid(), carId, date: d, km, person, byEmp: currentEmp() });
+  S.svc.push({ id: uid(), carId, date: d, km, person, byEmp: currentEmp(), prev });
   msg(errId, 'سُجلت الصيانة لـ ' + car.name, true);
+  commit();
+}
+
+// Cancels a recorded service by mistake. If it was the car's latest service, the car returns to its previous service data.
+function cancelService(id) {
+  const r = S.svc.find(x => x.id === id); if (!r) return;
+  if (!askTwice('إلغاء إتمام هذه الصيانة؟')) return;
+  const car = carById(r.carId);
+  const last = S.svc.filter(x => x.carId === r.carId).slice(-1)[0];
+  if (car && last && last.id === r.id && r.prev) {
+    car.lastSvcKm = r.prev.lastSvcKm; car.lastSvcDate = r.prev.lastSvcDate; car.maintDate = r.prev.maintDate;
+  }
+  S.svc = S.svc.filter(x => x.id !== id);
   commit();
 }
 
@@ -835,6 +850,7 @@ document.addEventListener('click', e => {
     case 'genGroups': genGroups(); break;
     case 'svc': recordService(b.dataset.car); break;
     case 'svcBoard': recordService(b.dataset.car, 'b'); break;
+    case 'svcCancel': cancelService(b.dataset.id); break;
     case 'lAdd': addLog(); break;
     case 'ret': returnLog(b.dataset.id); break;
     case 'delLog': delLog(b.dataset.id); break;
