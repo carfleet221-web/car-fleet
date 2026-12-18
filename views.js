@@ -265,7 +265,9 @@ function docsCardHtml() {
       : days <= 30 ? `<span class="pill soon">تنتهي بعد ${days} يوم</span>`
       : '<span class="pill ok">سارية</span>';
     const thumb = d => d ? `<img src="${esc(d)}" alt="" style="width:110px;height:72px;object-fit:cover;border-radius:6px;display:block;margin-bottom:4px">` : '';
-    return `<tr><td class="wrap"><b>${esc(c.name)}</b></td>` +
+    const carPic = c.photo ? `<img src="${esc(c.photo)}" alt="" style="width:110px;height:72px;object-fit:cover;border-radius:6px;display:block;margin-bottom:4px">` : '<span class="muted">بدون صورة</span>';
+    return `<tr><td class="wrap"><b>${esc(c.name)}</b><div style="margin-top:6px">${carPic}<input type="file" accept="image/*" data-photo="${id}" style="font-size:12px"></div>` +
+      `${c.photo ? `<div style="margin-top:4px"><button class="btn light sm" data-act="photoClear" data-car="${id}">إزالة الصورة</button></div>` : ''}</td>` +
       `<td><input type="date" data-field="docExpiry" data-car="${id}" value="${esc(c.docExpiry || '')}"><div style="margin-top:4px">${pill}</div>` +
       (docCands[c.id] ? `<div class="muted" style="margin-top:6px">اختر تاريخ الانتهاء:</div>` + docCands[c.id].map(d => `<button class="btn light sm" style="margin:2px" data-act="docPick" data-car="${id}" data-date="${esc(d)}">${esc(fmtDate(parseISO(d)))}</button>`).join('') : '') + `</td>` +
       `<td class="wrap">${thumb(c.docPhoto)}<input type="file" accept="image/*" data-docfile="${id}" data-dk="docPhoto" style="font-size:12px">` +
@@ -275,7 +277,7 @@ function docsCardHtml() {
   }).join('');
   return '<div class="card" style="margin-top:12px"><h2>وثائق السيارات</h2>' +
     '<p class="muted" style="margin:0 0 8px">صورة الملكية تُقرأ تلقائياً ويُحدد منها تاريخ الانتهاء، ويمكن تعديله. يظهر تحذير قبل شهر من الانتهاء.</p>' +
-    `<div class="tbl"><table><thead><tr><th>السيارة</th><th>تاريخ انتهاء الملكية</th><th>صورة الملكية</th><th>صورة بطاقة التعبئة</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">لا توجد سيارات</td></tr>'}</tbody></table></div>` +
+    `<div class="tbl"><table><thead><tr><th>السيارة وصورتها</th><th>تاريخ انتهاء الملكية</th><th>صورة الملكية</th><th>صورة بطاقة التعبئة</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">لا توجد سيارات</td></tr>'}</tbody></table></div>` +
     '<div id="docMsg"></div></div>';
 }
 
