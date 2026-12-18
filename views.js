@@ -527,6 +527,10 @@ function staffEditor(g) {
       const partner = g[where[n]].filter(x => x !== n);
       return `<tr><td>${renameCell(n)}</td><td>G${where[n] + 1}${partner.length ? ' مع ' + partner.map(nameTag).join(' + ') : ' (فرد)'}</td>${secCell(n)}${empCell(n)}${mailCell(n)}${actCell(n)}</tr>`;
     }).join('') + '</tbody></table></div>' +
+    '<h2 style="margin-top:14px">لصق الأرقام الوظيفية والبريد من الجدول</h2>' +
+    '<p class="muted" style="margin:0 0 8px">الصق الأعمدة بالترتيب: الرقم الوظيفي، الاسم، البريد الإلكتروني (كما في Excel).</p>' +
+    '<textarea id="staffPaste" rows="6" style="width:100%"></textarea>' +
+    '<div style="margin:6px 0 12px"><button class="btn" data-act="staffPaste">حفظ الأرقام من اللصق</button></div>' +
     '<h2 style="margin-top:14px">إضافة موظف</h2><div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">' +
     '<label class="f"><span>الاسم</span><input id="newPersonName"></label>' +
     '<label class="f"><span>الرقم الوظيفي</span><input id="newPersonNo" inputmode="numeric"></label>' +
