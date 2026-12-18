@@ -175,6 +175,24 @@ function shiftDates() {
   return { dates };
 }
 
+// Moves the roster rows of people alone in a PM group to their PM car (rule on), or back to their standby group car (rule off).
+function applySoloRoster() {
+  const on = soloRuleOn(), sbs = sbCars();
+  (S.roster || []).forEach(r => {
+    const sn = shortName(r.person);
+    if (on) {
+      const pmSolo = S.cars.filter(c => c.type === 'PM' && groupArrNow(c).length === 1 && shortName(groupArrNow(c)[0]) === sn);
+      if (pmSolo.length === 1) r.carId = pmSolo[0].id;
+    } else {
+      const car = S.cars.find(c => c.id === r.carId);
+      if (car && car.type === 'PM') {
+        const own = sbs.filter(s => ((S.sbGroups || {})[s.id] || []).some(n => shortName(n) === sn));
+        if (own.length === 1) r.carId = own[0].id;
+      }
+    }
+  });
+}
+
 function addRoster() {
   const person = $('sbPerson').value.trim();
   let carId = $('sbCar').value;
@@ -749,7 +767,7 @@ document.addEventListener('click', e => {
     case 'delNote': delNote(b.dataset.id); break;
     case 'delRoster': S.roster = S.roster.filter(r => r.id !== b.dataset.id); commit(); break;
     case 'delRosterFile': delRosterFile(b.dataset.key); break;
-    case 'toggleSoloRule': S.settings = Object.assign({}, S.settings || {}, { soloPm: !soloRuleOn() }); commit(); break;
+    case 'toggleSoloRule': S.settings = Object.assign({}, S.settings || {}, { soloPm: !soloRuleOn() }); applySoloRoster(); commit(); break;
     case 'clearRoster': if (confirm('حذف كل الأشخاص من المناوبة؟')) clearRoster(); break;
     case 'photoClear': clearPhoto(b.dataset.car); break;
     case 'login': login(); break;
