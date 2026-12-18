@@ -1002,25 +1002,32 @@ function renderMonthGate() {
 }
 
 // The cars' settings table lives in the settings tab.
-// Settings: each car with a button that opens its data.
+// Settings: each car is a closed row (photo, number, section). Tapping it opens its editable data; tapping again closes it.
 function renderSettings() {
   const out = $('carsCfgOut'); if (!out) return;
   const cars = sortedCars();
   out.innerHTML = cars.map(c => {
-    const open = carInfoOpen === c.id, st = carStatus(c);
-    const rows = [
-      ['النوع', c.type === 'PM' ? 'PM' : 'Standby'], ['القسم', c.section || '—'], ['العداد (كم)', fmtNum(+c.km || 0)],
-      ['فترة الصيانة', (c.intervalKm || '—') + ' كم / ' + (c.intervalDays || '—') + ' يوم'],
-      ['آخر صيانة', c.lastSvcDate ? fmtDate(parseISO(c.lastSvcDate)) : '—'],
-      ['مكان الصيانة', c.maintPlace || '—'], ['رقم مركز الصيانة', c.maintPhone || '—'],
-      ['انتهاء الملكية', c.docExpiry ? fmtDate(parseISO(c.docExpiry)) : '—'],
-      ['شركة التعبئة', c.fuelCo || '—'], ['حالة الصيانة', st.status === 'ok' ? 'سليمة' : 'تحتاج متابعة']
-    ];
-    return `<div style="border-top:1px solid var(--line);padding:8px 0">` +
-      `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>${esc(c.name)}</b>` +
-      `<button class="btn light sm" data-act="carInfo" data-car="${esc(c.id)}">${open ? 'إخفاء البيانات' : 'عرض البيانات'}</button></div>` +
-      (open ? '<table style="margin-top:6px">' + rows.map(([k, v]) => `<tr><td class="muted">${k}</td><td>${esc(String(v))}</td></tr>`).join('') + '</table>' : '') +
-      '</div>';
+    const open = carInfoOpen === c.id, id = esc(c.id);
+    const thumb = c.photo
+      ? `<img src="${esc(c.photo)}" alt="" style="width:72px;height:48px;object-fit:cover;border-radius:6px">`
+      : `<img src="logos/omantel.png" alt="" style="width:72px;height:48px;object-fit:contain;background:#fff;border-radius:6px">`;
+    const head = `<button class="btn light" data-act="carInfo" data-car="${id}" style="width:100%;display:flex;align-items:center;gap:10px;justify-content:space-between;text-align:right">` +
+      thumb + `<span style="flex:1"><b>${esc(c.name)}</b><br><span class="muted">${esc(c.section || 'بدون قسم')}</span></span><span>${open ? '▲' : '▼'}</span></button>`;
+    const field = (label, key, val, type = 'number') =>
+      `<label class="f"><span>${label}</span><input type="${type}" min="0" data-field="${key}" data-car="${id}" value="${esc(val)}"></label>`;
+    const body = open ? `<div class="grid" style="margin-top:10px">` +
+      `<label class="f"><span>الاسم أو رقم اللوحة</span><input type="text" data-field="name" data-car="${id}" value="${esc(c.name)}"></label>` +
+      `<label class="f"><span>النوع</span><select data-field="type" data-car="${id}"><option value="PM"${c.type === 'PM' ? ' selected' : ''}>PM</option><option value="SB"${c.type !== 'PM' ? ' selected' : ''}>Standby</option></select></label>` +
+      `<label class="f"><span>القسم</span><select data-field="section" data-car="${id}"><option value="">— اختر —</option>${CAR_SECTIONS.map(x => `<option value="${x}"${c.section === x ? ' selected' : ''}>${x}</option>`).join('')}</select></label>` +
+      field('العداد الحالي (كم)', 'km', c.km) +
+      field('آخر صيانة عند (كم)', 'lastSvcKm', c.lastSvcKm) +
+      field('تاريخ آخر صيانة', 'lastSvcDate', c.lastSvcDate, 'date') +
+      field('فترة الصيانة (كم)', 'intervalKm', c.intervalKm) +
+      field('فترة الصيانة (أيام)', 'intervalDays', periodDays(c)) +
+      field('التنبيه قبل (كم)', 'alertKm', c.alertKm) +
+      field('التنبيه قبل (أيام)', 'alertDays', c.alertDays) +
+      `</div>` : '';
+    return `<div class="card" style="margin-bottom:8px;padding:10px">${head}${body}</div>`;
   }).join('') || '<div class="muted">لا توجد سيارات بعد.</div>';
 }
 
