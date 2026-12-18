@@ -171,6 +171,7 @@ function carCard(car) {
       <label class="f"><span>النوع</span><select data-field="type" data-car="${id}">
         <option value="PM"${car.type === 'PM' ? ' selected' : ''}>PM</option>
         <option value="SB"${car.type !== 'PM' ? ' selected' : ''}>Standby</option></select></label>
+      <label class="f"><span>القسم</span><select data-field="section" data-car="${id}"><option value="">— اختر —</option>${SECTIONS.map(s => `<option value="${s}"${car.section === s ? ' selected' : ''}>${s}</option>`).join('')}</select></label>
       ${field('العداد الحالي (كم)', 'km', car.km)}
       ${field('آخر صيانة عند (كم)', 'lastSvcKm', car.lastSvcKm)}
       ${field('تاريخ آخر صيانة', 'lastSvcDate', car.lastSvcDate, 'date')}

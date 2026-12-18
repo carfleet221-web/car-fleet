@@ -35,6 +35,7 @@ function handleCarField(t) {
   const f = t.dataset.field, v = normDigits(t.value).trim();
   if (f === 'name') { if (v) car.name = v; }
   else if (f === 'type') { car.type = v === 'PM' ? 'PM' : 'SB'; }
+  else if (f === 'section') { car.section = SECTIONS.includes(v) ? v : ''; }
   else if (f === 'lastSvcDate') { if (parseISO(v)) car.lastSvcDate = v; }
   else if (f === 'maintDate') { car.maintDate = parseISO(v) ? v : ''; }
   else if (f === 'maintPlace') { car.maintPlace = v; }
