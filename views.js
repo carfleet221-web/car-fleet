@@ -171,7 +171,7 @@ function carCard(car) {
       <label class="f"><span>النوع</span><select data-field="type" data-car="${id}">
         <option value="PM"${car.type === 'PM' ? ' selected' : ''}>PM</option>
         <option value="SB"${car.type !== 'PM' ? ' selected' : ''}>Standby</option></select></label>
-      <label class="f"><span>القسم</span><select data-field="section" data-car="${id}"><option value="">— اختر —</option>${SECTIONS.map(s => `<option value="${s}"${car.section === s ? ' selected' : ''}>${s}</option>`).join('')}</select></label>
+      <label class="f"><span>القسم</span><select data-field="section" data-car="${id}"><option value="">— اختر —</option>${CAR_SECTIONS.map(s => `<option value="${s}"${car.section === s ? ' selected' : ''}>${s}</option>`).join('')}</select></label>
       ${field('العداد الحالي (كم)', 'km', car.km)}
       ${field('آخر صيانة عند (كم)', 'lastSvcKm', car.lastSvcKm)}
       ${field('تاريخ آخر صيانة', 'lastSvcDate', car.lastSvcDate, 'date')}
@@ -486,6 +486,8 @@ function empCell(n) {
 
 // The section cell: links the person to one of the sections (TX, RAN, POWER, FM).
 const SECTIONS = ['TX', 'RAN', 'POWER', 'FM'];
+// Car sections: the staff sections plus the oil-field cars (equipped for PM use, lent to any section).
+const CAR_SECTIONS = [...SECTIONS, 'المناطق النفطية'];
 function secCell(n) {
   const cur = (S.empSection || {})[n] || '';
   return `<td><select data-section="${esc(n)}"><option value="">— اختر —</option>` +
