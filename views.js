@@ -272,7 +272,7 @@ function docsCardHtml() {
       (docCands[c.id] ? `<div class="muted" style="margin-top:6px">اختر تاريخ الانتهاء:</div>` + docCands[c.id].map(d => `<button class="btn light sm" style="margin:2px" data-act="docPick" data-car="${id}" data-date="${esc(d)}">${esc(fmtDate(parseISO(d)))}</button>`).join('') : '') + `</td>` +
       `<td class="wrap">${thumb(c.docPhoto)}<input type="file" accept="image/*" data-docfile="${id}" data-dk="docPhoto" style="font-size:12px">` +
       `<div style="margin-top:4px"><button class="btn light sm" data-act="docRead" data-car="${id}">قراءة تاريخ الانتهاء</button> ${c.docPhoto ? `<button class="btn light sm" data-act="docClear" data-car="${id}" data-dk="docPhoto">حذف الصورة</button>` : ''}</div></td>` +
-      `<td class="wrap">${thumb(c.fuelPhoto)}<input type="file" accept="image/*" data-docfile="${id}" data-dk="fuelPhoto" style="font-size:12px">` +
+      `<td class="wrap"><select data-field="fuelCo" data-car="${id}" style="margin-bottom:6px"><option value="">— شركة التعبئة —</option>${FUEL_COS.map(x => `<option${c.fuelCo === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select><br>${thumb(c.fuelPhoto)}<input type="file" accept="image/*" data-docfile="${id}" data-dk="fuelPhoto" style="font-size:12px">` +
       `${c.fuelPhoto ? `<div style="margin-top:4px"><button class="btn light sm" data-act="docClear" data-car="${id}" data-dk="fuelPhoto">حذف الصورة</button></div>` : ''}</td></tr>`;
   }).join('');
   return '<div class="card" style="margin-top:12px"><h2>وثائق السيارات</h2>' +
@@ -759,6 +759,9 @@ function dutyFor(car, date) {
 const rosterKind = r => { const p = !!r && r.kind === 'packup'; return `<span style="color:${p ? '#c2410c' : '#1d4ed8'};font-weight:700">${p ? 'Packup' : 'Standby'}</span>`; };
 
 // One car as the board shows it: photo, name, the maintenance light with its progress bar, the holder, and the odometer status.
+// Fuel companies for the fuel card (the name is shown as a coloured badge).
+const FUEL_COS = ['شل', 'المها', 'نفط عمان', 'أخرى'];
+const FUEL_COLORS = { 'شل': '#dd1d21', 'المها': '#1b6e3b', 'نفط عمان': '#0b4f9c', 'أخرى': '#555' };
 function carBlock(car, mine) {
   const L = carLight(car, car.km);
   const left = L.left >= 0 ? 'المتبقي ' + fmtNum(L.left) + ' كم' : 'تجاوزت الفترة بـ ' + fmtNum(-L.left) + ' كم';
@@ -782,7 +785,8 @@ function carBlock(car, mine) {
     ? `<div class="cc-line" style="color:${docDays < 0 ? '#c62828' : '#b45309'};font-weight:bold">${docDays < 0 ? 'انتهت ملكية السيارة، يجب تجديدها فوراً' : 'تنتهي ملكية السيارة بعد ' + docDays + ' يوم (' + esc(fmtDate(parseISO(car.docExpiry))) + ')'}</div>`
     : '';
   // Fuel card of any company, as a picture on the car's card.
-  const fuelLine = car.fuelPhoto ? `<div class="cc-line"><span class="muted">بطاقة محطة التعبئة:</span><img src="${esc(car.fuelPhoto)}" alt="" style="display:block;width:150px;max-width:100%;height:auto;border-radius:6px;margin-top:4px"></div>` : '';
+  const fuelBadge = car.fuelCo ? `<span style="display:inline-block;padding:2px 10px;border-radius:999px;background:${FUEL_COLORS[car.fuelCo] || '#555'};color:#fff;font-weight:700;font-size:13px">${esc(car.fuelCo)}</span>` : '';
+  const fuelLine = (fuelBadge || car.fuelPhoto) ? `<div class="cc-line"><span class="muted">بطاقة التعبئة:</span> ${fuelBadge}${car.fuelPhoto ? `<img src="${esc(car.fuelPhoto)}" alt="" style="display:block;width:150px;max-width:100%;height:auto;border-radius:6px;margin-top:4px">` : ''}</div>` : '';
   const reading = docLine + fuelLine + (monthReadingDone(car)
     ? `<div class="cc-line muted">عداد هذا الشهر: <span class="num">${fmtNum(car.km)}</span> كم</div>`
     : '<div class="cc-line" style="color:#c62828;font-weight:bold">لم يُكتب عداد هذا الشهر</div>');

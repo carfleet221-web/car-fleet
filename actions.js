@@ -44,6 +44,7 @@ function handleCarField(t) {
     if (days) car.intervalDays = days;
   }
   else if (f === 'lastSvcDate') { if (parseISO(v)) car.lastSvcDate = v; }
+  else if (f === 'fuelCo') { car.fuelCo = FUEL_COS.includes(t.value) ? t.value : ''; }
   else if (f === 'maintDate') { car.maintDate = parseISO(v) ? v : ''; }
   else if (f === 'maintPlace') { car.maintPlace = v; }
   else if (f === 'maintPhone') { car.maintPhone = v; }
