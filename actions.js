@@ -36,6 +36,7 @@ function handleCarField(t) {
   if (f === 'name') { if (v) car.name = v; }
   else if (f === 'type') { car.type = v === 'PM' ? 'PM' : 'SB'; }
   else if (f === 'section') { car.section = SECTIONS.includes(v) ? v : ''; }
+  else if (f === 'docExpiry') { car.docExpiry = parseISO(v) ? v : ''; }
   // Each maintenance interval in km comes with its usual period in days: 5000 km = 90 days, 10000 km = 180 days.
   else if (f === 'intervalKm' && v !== '' && isFinite(Number(v))) {
     car.intervalKm = Number(v);
@@ -65,6 +66,76 @@ function setKm(car, km, how) {
 }
 
 // Stores a small JPEG of the chosen picture on the car (resized to 240 px so the shared record stays small).
+// Shrinks a picture to at most 1600 px and gives it back as a JPEG data string.
+function shrinkImage(file, done, fail) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * scale));
+      c.height = Math.max(1, Math.round(img.height * scale));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      done(c.toDataURL('image/jpeg', 0.92));
+    };
+    img.onerror = () => fail();
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// Ownership and fuel-card pictures of a car. Saving a new ownership picture reads its expiry date automatically.
+function handleDocFile(input) {
+  const car = carById(input.dataset.docfile), file = input.files && input.files[0], key = input.dataset.dk;
+  if (!car || !file || (key !== 'docPhoto' && key !== 'fuelPhoto')) return;
+  shrinkImage(file, data => {
+    car[key] = data;
+    msg('docMsg', 'حُفظت الصورة لـ ' + car.name, true);
+    commit();
+    if (key === 'docPhoto') readDocExpiry(car.id);
+  }, () => msg('docMsg', 'تعذّر قراءة الصورة، جرّب صورة أخرى', false));
+}
+
+// Loads the text reader (Tesseract, Arabic and English) only when it is first needed.
+let ocrLoading = null;
+function loadOcr() {
+  if (window.Tesseract) return Promise.resolve();
+  if (!ocrLoading) ocrLoading = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.onload = res; s.onerror = () => { ocrLoading = null; rej(new Error('ocr')); };
+    document.head.appendChild(s);
+  });
+  return ocrLoading;
+}
+
+// Finds the dates in the text. The expiry is the latest date on the ownership picture.
+function expiryFromText(text) {
+  const t = normDigits(text);
+  const found = [];
+  const add = (y, m, d) => { const dt = new Date(+y, +m - 1, +d); if (dt.getFullYear() == +y && dt.getMonth() == +m - 1 && dt.getDate() == +d) found.push(y + '-' + pad(+m) + '-' + pad(+d)); };
+  (t.match(/\b(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})\b/g) || []).forEach(x => { const p = x.split(/[\/\-.]/); add(p[0], p[1], p[2]); });
+  (t.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})\b/g) || []).forEach(x => { const p = x.split(/[\/\-.]/); add(p[2], p[1], p[0]); });
+  return found.sort().slice(-1)[0] || '';
+}
+
+async function readDocExpiry(carId) {
+  const car = carById(carId); if (!car || !car.docPhoto) return msg('docMsg', 'أضف صورة الملكية أولاً', false);
+  msg('docMsg', 'جارٍ قراءة الصورة...', true);
+  try {
+    await loadOcr();
+    const r = await Tesseract.recognize(car.docPhoto, 'ara+eng');
+    const d = expiryFromText(r.data.text);
+    if (!d) return msg('docMsg', 'لم أجد تاريخاً واضحاً في الصورة، اكتب تاريخ الانتهاء يدوياً', false);
+    car.docExpiry = d;
+    msg('docMsg', 'قُرئ تاريخ الانتهاء: ' + d + ' (يمكنك تعديله)', true);
+    commit();
+  } catch (e) {
+    msg('docMsg', 'تعذّرت القراءة التلقائية، اكتب تاريخ الانتهاء يدوياً', false);
+  }
+}
+
 function handlePhoto(input) {
   const car = carById(input.dataset.photo), file = input.files && input.files[0];
   if (!car || !file) return;
@@ -879,6 +950,8 @@ document.addEventListener('click', e => {
     case 'genGroups': genGroups(); break;
     case 'svc': recordService(b.dataset.car); break;
     case 'svcCancel': cancelService(b.dataset.id); break;
+    case 'docRead': readDocExpiry(b.dataset.car); break;
+    case 'docClear': { const c = carById(b.dataset.car); if (c && askTwice('حذف هذه الصورة؟')) { c[b.dataset.dk] = ''; commit(); } break; }
     case 'svcEdit': svcEditId = b.dataset.id; renderAll(); break;
     case 'svcSave': svcSave(b.dataset.id); break;
     case 'svcEditCancel': svcEditId = null; renderAll(); break;
@@ -932,6 +1005,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset && t.dataset.pmcar) { togglePm(t.dataset.pmcar, t.checked); return; }
+  if (t.dataset && t.dataset.docfile) { handleDocFile(t); return; }
   if (t.dataset && t.dataset.section !== undefined) { setSection(t.dataset.section, t.value); return; }
   if (t.dataset && t.dataset.field && t.dataset.car) { handleCarField(t); return; }
   if (t.dataset && t.dataset.noteToggle) { const box = $(t.dataset.noteToggle); if (box) box.style.display = t.checked ? '' : 'none'; return; }

@@ -255,11 +255,43 @@ function kmLogTable() {
     }).join('') + '</tbody></table></div>';
 }
 
+// Documents of each car: expiry date, ownership picture (read automatically) and fuel-card picture.
+function docsCardHtml() {
+  const rows = sortedCars().map(c => {
+    const id = esc(c.id);
+    const days = c.docExpiry ? daysBetween(new Date(), parseISO(c.docExpiry)) : null;
+    const pill = days === null ? '<span class="muted">لم يُحدد</span>'
+      : days < 0 ? '<span class="pill over">منتهية</span>'
+      : days <= 30 ? `<span class="pill soon">تنتهي بعد ${days} يوم</span>`
+      : '<span class="pill ok">سارية</span>';
+    const thumb = d => d ? `<img src="${esc(d)}" alt="" style="width:110px;height:72px;object-fit:cover;border-radius:6px;display:block;margin-bottom:4px">` : '';
+    return `<tr><td class="wrap"><b>${esc(c.name)}</b></td>` +
+      `<td><input type="date" data-field="docExpiry" data-car="${id}" value="${esc(c.docExpiry || '')}"><div style="margin-top:4px">${pill}</div></td>` +
+      `<td class="wrap">${thumb(c.docPhoto)}<input type="file" accept="image/*" data-docfile="${id}" data-dk="docPhoto" style="font-size:12px">` +
+      `<div style="margin-top:4px"><button class="btn light sm" data-act="docRead" data-car="${id}">قراءة تاريخ الانتهاء</button> ${c.docPhoto ? `<button class="btn light sm" data-act="docClear" data-car="${id}" data-dk="docPhoto">حذف الصورة</button>` : ''}</div></td>` +
+      `<td class="wrap">${thumb(c.fuelPhoto)}<input type="file" accept="image/*" data-docfile="${id}" data-dk="fuelPhoto" style="font-size:12px">` +
+      `${c.fuelPhoto ? `<div style="margin-top:4px"><button class="btn light sm" data-act="docClear" data-car="${id}" data-dk="fuelPhoto">حذف الصورة</button></div>` : ''}</td></tr>`;
+  }).join('');
+  return '<div class="card" style="margin-top:12px"><h2>وثائق السيارات</h2>' +
+    '<p class="muted" style="margin:0 0 8px">صورة الملكية تُقرأ تلقائياً ويُحدد منها تاريخ الانتهاء، ويمكن تعديله. يظهر تحذير قبل شهر من الانتهاء.</p>' +
+    `<div class="tbl"><table><thead><tr><th>السيارة</th><th>تاريخ انتهاء الملكية</th><th>صورة الملكية</th><th>صورة بطاقة التعبئة</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">لا توجد سيارات</td></tr>'}</tbody></table></div>` +
+    '<div id="docMsg"></div></div>';
+}
+
+// Warning for everyone: cars whose ownership expires within a month, or has expired.
+function docWarnHtml() {
+  const lines = sortedCars().filter(c => c.docExpiry).map(c => ({ c, days: daysBetween(new Date(), parseISO(c.docExpiry)) })).filter(x => x.days <= 30);
+  if (!lines.length) return '';
+  return lines.map(x => `<div class="banner ${x.days < 0 ? 'bad' : 'warn'}"><b>${esc(x.c.name)}:</b> ` +
+    (x.days < 0 ? 'انتهت ملكية السيارة، يجب تجديدها فوراً' : `تنتهي ملكية السيارة بعد ${x.days} يوم (${esc(fmtDate(parseISO(x.c.docExpiry)))})`) + '</div>').join('');
+}
+
 function renderFleet() {
   const cars = sortedCars();
   $('fleetOut').innerHTML =
     (cars.some(c => !(+c.km)) ? `<div class="card" style="margin-bottom:12px"><b>عند بدء التشغيل:</b> أدخل عداد كل سيارة وعداد آخر صيانة وفترة الصيانة (5000 أو 10000 كم) ومكان الصيانة ورقم مركز الصيانة في تبويب الإعدادات.</div>` : '') +
     `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));margin-top:12px">${cars.map(carCard).join('')}</div>` +
+    docsCardHtml() +
     `<div class="card" style="margin-top:12px"><h2>سجل الصيانة</h2>${svcTable()}</div>` +
     `<div class="card" style="margin-top:12px"><h2>سجل قراءات العداد</h2>${kmLogTable()}</div>`;
 }
@@ -835,7 +867,7 @@ function renderBoard() {
     h += '<h2 style="margin-top:14px">السيارات الاحتياطية (Standby)</h2><div class="gr-list">' +
       sb.map((c, si) => { const sc = colorAt(si + 4); return `<div class="gr-row" style="border-right:6px solid ${sc}"><div class="gr-label" style="background:${sc}22;color:${sc}">احتياط ${si + 1}</div>${carBlock(c, mineIds.has(c.id))}</div>`; }).join('') + '</div>';
   }
-  out.innerHTML = h;
+  out.innerHTML = docWarnHtml() + h;
   const mm = $('monthMaintOut'); if (mm) mm.innerHTML = monthMaintHtml();
 }
 
