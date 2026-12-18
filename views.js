@@ -655,15 +655,11 @@ function carPanel(car, open) {
       <label class="f"><span>النوع</span><select id="mKind-${id}" style="width:auto"><option value="صيانة">صيانة</option><option value="إصلاح">إصلاح</option></select></label>
       <label class="f"><span>العلة أو سبب الصيانة</span><input id="mReason-${id}"></label>
       <label class="f"><span>الشخص الذي أوصل السيارة</span><select id="mPersonSel-${id}"><option value="">— اختر من قائمة الموظفين —</option>${staffNameList().map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select><input id="mPersonTxt-${id}" placeholder="أو اكتب اسماً من خارج القسم" style="margin-top:4px"></label>
-      <div class="shrink"><button class="btn light" data-act="maintSave" data-car="${id}">تسجيل</button></div>
+      <label class="f"><span>تاريخ الصيانة أو الإصلاح</span><input type="date" id="bsvcDate-${id}" value="${todayISO()}"></label>
+      <label class="f"><span>العداد عند الصيانة (كم) - إلزامي</span><input type="number" min="0" inputmode="numeric" id="bsvcKm-${id}" value="${esc(car.km)}"></label>
+      <div class="shrink"><button class="btn" data-act="maintSave" data-car="${id}">سجّل</button></div>
     </div>
-    <div style="margin-top:12px"><b>تسجيل إتمام الصيانة</b></div>
-    <div class="row" style="align-items:flex-end">
-      <label class="f"><span>تاريخ الصيانة التي تمت</span><input type="date" id="bsvcDate-${id}" value="${todayISO()}"></label>
-      <label class="f"><span>عداد الصيانة (كم) - إلزامي</span><input type="number" min="0" inputmode="numeric" id="bsvcKm-${id}" value="${esc(car.km)}"></label>
-      <label class="f"><span>مقدم التسجيل</span><input type="text" id="bsvcPerson-${id}" value="${esc(currentName())}" readonly style="background:#f3f5f8"></label>
-      <div class="shrink"><button class="btn" data-act="svcBoard" data-car="${id}">سجّل صيانة تمت</button></div>
-    </div>
+    <div class="muted" style="margin-top:4px">مقدم التسجيل: ${esc(currentName() || '—')}</div>
     <div class="err" id="bkErr-${id}"></div>
   </div>`;
 }

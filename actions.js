@@ -388,22 +388,27 @@ function saveBoardKm(carId) {
 
 // Maintenance or repair from the board: the date and the signed-in name are recorded automatically.
 // A maintenance (صيانة) starts a new service cycle, as the fleet tab does; a repair (إصلاح) does not.
+// One form for maintenance and repairs: the date, odometer, person who took the car and reason are saved together.
 function saveMaint(carId) {
   const car = carById(carId); if (!car) return;
-  const typed = $('bk-' + carId);
-  if (!typed || typed.value.trim() === '') return msg('bkErr-' + carId, 'اكتب الكيلومتر أولاً', false);
-  const k = panelKm(car);
-  if (k.err) return msg('bkErr-' + carId, k.err, false);
+  const submitter = currentName();
   const kind = $('mKind-' + carId).value === 'إصلاح' ? 'إصلاح' : 'صيانة';
   const reason = $('mReason-' + carId).value.trim();
-  const who = (($('mPersonTxt-' + carId) ? $('mPersonTxt-' + carId).value : '').trim()) || (($('mPersonSel-' + carId) ? $('mPersonSel-' + carId).value : '').trim());  // typed name, or the one picked from the staff list
-  if (!currentName()) return msg('bkErr-' + carId, 'سجّل دخولك أولاً', false);
-  if (!who) return msg('bkErr-' + carId, 'اختر اسم الشخص الذي أوصل السيارة أو اكتبه', false);
-  if (!reason) return msg('bkErr-' + carId, 'اكتب العلة أو سبب الصيانة', false);
-  const d = todayISO();
-  if (k.km > (+car.km || 0)) setKm(car, k.km, 'من اللوحة');
-  if (kind === 'صيانة') { car.lastSvcKm = k.km; car.lastSvcDate = d; car.maintDate = ''; }
-  S.svc.push({ id: uid(), carId, date: d, km: k.km, person: who, byEmp: currentEmp(), kind, reason });
+  const d = $('bsvcDate-' + carId).value;
+  const raw = $('bsvcKm-' + carId).value, km = Number(normDigits(raw));
+  const who = ($('mPersonTxt-' + carId).value.trim()) || ($('mPersonSel-' + carId).value.trim());
+  const err = t => msg('bkErr-' + carId, t, false);
+  if (!submitter || !staffNameList().includes(submitter)) return err('هذا الرقم الوظيفي ليس من موظفي القسم. سجّل برقمك الوظيفي أولاً');
+  if (!parseISO(d)) return err('حدد التاريخ');
+  if (raw.trim() === '' || !isFinite(km) || km < 0) return err('اكتب العداد بالكيلومتر (إلزامي)');
+  if (km < (+car.km || 0)) return err('العداد أقل من آخر عداد مسجل (' + fmtNum(car.km) + ' كم)');
+  if (!reason) return err('اكتب العلة أو سبب الصيانة');
+  if (!who) return err('اختر الشخص الذي أوصل السيارة أو اكتبه');
+  if (!confirm('تثبيت ' + kind + ' لـ ' + car.name + ' بتاريخ ' + d + ' وعداد ' + fmtNum(km) + ' كم؟')) return;
+  const prev = { lastSvcKm: car.lastSvcKm, lastSvcDate: car.lastSvcDate, maintDate: car.maintDate };
+  if (km > (+car.km || 0)) setKm(car, km, 'صيانة');
+  if (kind === 'صيانة') { car.lastSvcKm = km; car.lastSvcDate = d; car.maintDate = ''; }
+  S.svc.push({ id: uid(), carId, date: d, km, person: who, byEmp: currentEmp(), kind, reason, prev });
   kmOpenCar = hoOpenCar = null;
   boardNote = 'سُجّل ' + kind + ' لـ ' + car.name + ' باسم ' + who;
   commit();
@@ -873,7 +878,6 @@ document.addEventListener('click', e => {
     case 'devReset': resetDevices(b.dataset.id); break;
     case 'genGroups': genGroups(); break;
     case 'svc': recordService(b.dataset.car); break;
-    case 'svcBoard': recordService(b.dataset.car, 'b'); break;
     case 'svcCancel': cancelService(b.dataset.id); break;
     case 'svcEdit': svcEditId = b.dataset.id; renderAll(); break;
     case 'svcSave': svcSave(b.dataset.id); break;
