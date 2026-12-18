@@ -1009,10 +1009,10 @@ function renderSettings() {
   out.innerHTML = cars.map(c => {
     const open = carInfoOpen === c.id, id = esc(c.id);
     const thumb = c.photo
-      ? `<img src="${esc(c.photo)}" alt="" style="width:72px;height:48px;object-fit:cover;border-radius:6px">`
-      : `<img src="logos/omantel.png" alt="" style="width:72px;height:48px;object-fit:contain;background:#fff;border-radius:6px">`;
+      ? `<img src="${esc(c.photo)}" alt="" style="width:44px;height:30px;object-fit:cover;border-radius:5px;flex:none">`
+      : `<img src="logos/omantel.png" alt="" style="width:44px;height:30px;object-fit:contain;background:#fff;border-radius:5px;flex:none">`;
     const head = `<button class="btn light" data-act="carInfo" data-car="${id}" style="width:100%;display:flex;align-items:center;gap:10px;justify-content:space-between;text-align:right">` +
-      thumb + `<span style="flex:1"><b>${esc(c.name)}</b><br><span class="muted">${esc(c.section || 'بدون قسم')}</span></span><span>${open ? '▲' : '▼'}</span></button>`;
+      thumb + `<span style="flex:1;font-size:15px"><b>${esc(c.name)}</b> <span class="muted">· ${esc(c.section || 'بدون قسم')}</span></span><span>${open ? '▲' : '▼'}</span></button>`;
     const field = (label, key, val, type = 'number') =>
       `<label class="f"><span>${label}</span><input type="${type}" min="0" data-field="${key}" data-car="${id}" value="${esc(val)}"></label>`;
     const body = open ? `<div class="grid" style="margin-top:10px">` +
