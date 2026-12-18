@@ -249,7 +249,7 @@ function renderFleet() {
   const cars = sortedCars();
   $('fleetOut').innerHTML =
     (cars.some(c => !(+c.km)) ? `<div class="card" style="margin-bottom:12px"><b>عند بدء التشغيل:</b> أدخل عداد كل سيارة وعداد آخر صيانة وفترة الصيانة (5000 أو 10000 كم) ومكان الصيانة ورقم مركز الصيانة في تبويب الإعدادات.</div>` : '') +
-    `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(330px,1fr));margin-top:12px">${cars.map(carCard).join('')}</div>` +
+    `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));margin-top:12px">${cars.map(carCard).join('')}</div>` +
     `<div class="card" style="margin-top:12px"><h2>سجل الصيانة</h2>${svcTable()}</div>` +
     `<div class="card" style="margin-top:12px"><h2>سجل قراءات العداد</h2>${kmLogTable()}</div>`;
 }
