@@ -280,7 +280,7 @@ function addLog() {
   }
   if (err) { msg('lErr', err, false); return; }
   if (open) { open.retAt = at; open.retKm = km; open.retBy = currentEmp(); }  // the colleague's receipt hands the car over
-  S.logs.push({ id: uid(), carId, person, recvAt: at, recvKm: km, retAt: null, retKm: null, byEmp: currentEmp() });
+  S.logs.push({ id: uid(), carId, person, recvAt: at, recvKm: km, retAt: null, retKm: null, byEmp: currentEmp(), duty: dutyKindToday(person, carId) });
   if (km > (+car.km || 0)) setKm(car, km, 'استلام');  // the receipt reading is the car's latest odometer
   if (note) S.notes.push(note);
   $('lPerson').value = currentName(); $('lRecvKm').value = ''; $('lRecvAt').value = nowLocal();
@@ -566,7 +566,7 @@ function confirmHandover(carId) {
   if (diff > HANDOVER_TOL) return msg('bkErr-' + carId, 'الفرق بين العدادين ' + fmtNum(diff) + ' كم، وهو أكبر من ' + HANDOVER_TOL + ' كم. راجع العداد مع ' + open.person, false);
   const at = nowLocal();
   open.retAt = at; open.retKm = open.pending.km; open.retBy = open.pending.by; open.pending = null;
-  S.logs.push({ id: uid(), carId, person: me, recvAt: at, recvKm: km, retAt: null, retKm: null, byEmp: currentEmp() });
+  S.logs.push({ id: uid(), carId, person: me, recvAt: at, recvKm: km, retAt: null, retKm: null, byEmp: currentEmp(), duty: dutyKindToday(me, carId) });
   if (km > (+car.km || 0)) setKm(car, km, 'استلام');
   kmOpenCar = hoOpenCar = null;
   boardNote = 'استلمت ' + car.name + ' من ' + open.person;
@@ -582,6 +582,13 @@ function cancelHandover(carId) {
 }
 
 // Receiving a car that nobody holds, from the board: the signed-in person receives it now, with the odometer he types.
+// The duty (standby or packup) the receiver has today, saved on the car he takes; it stays with the car until he hands it over.
+function dutyKindToday(person, carId) {
+  const who = shortName(person);
+  const row = (S.roster || []).find(r => r.date === todayISO() && shortName(r.person) === who && (!r.carId || r.carId === carId));
+  return row ? (row.kind || 'standby') : null;
+}
+
 function receiveCar(carId) {
   const car = carById(carId); if (!car) return;
   const me = currentName();
@@ -592,7 +599,7 @@ function receiveCar(carId) {
   if (raw === '' || !isFinite(km) || km < 0) return msg('bkErr-' + carId, 'اكتب عداد الاستلام بالكيلومتر', false);
   if (km < (+car.km || 0)) return msg('bkErr-' + carId, 'العداد أقل من آخر عداد مسجل (' + fmtNum(car.km) + ' كم)', false);
   const at = nowLocal();
-  S.logs.push({ id: uid(), carId, person: me, recvAt: at, recvKm: km, retAt: null, retKm: null, byEmp: currentEmp() });
+  S.logs.push({ id: uid(), carId, person: me, recvAt: at, recvKm: km, retAt: null, retKm: null, byEmp: currentEmp(), duty: dutyKindToday(me, carId) });
   if (km > (+car.km || 0)) setKm(car, km, 'من اللوحة');
   kmOpenCar = hoOpenCar = null;
   boardNote = 'استلمت ' + car.name;
@@ -611,7 +618,7 @@ function receiveFrom(carId) {
   if (k.km < (+open.recvKm || 0)) return msg('bkErr-' + carId, 'عداد الاستلام أقل من عداد استلام ' + open.person + ' (' + fmtNum(open.recvKm) + ' كم)', false);
   const at = nowLocal();
   open.retAt = at; open.retKm = k.km; open.retBy = currentEmp();
-  S.logs.push({ id: uid(), carId, person: me, recvAt: at, recvKm: k.km, retAt: null, retKm: null, byEmp: currentEmp() });
+  S.logs.push({ id: uid(), carId, person: me, recvAt: at, recvKm: k.km, retAt: null, retKm: null, byEmp: currentEmp(), duty: dutyKindToday(me, carId) });
   if (k.km > (+car.km || 0)) setKm(car, k.km, 'استلام');
   kmOpenCar = hoOpenCar = null;
   boardNote = 'استلمت ' + car.name + ' من ' + open.person;

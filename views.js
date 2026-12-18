@@ -746,6 +746,8 @@ function holderOfSb(car) {
   const open = S.logs.find(l => l.carId === car.id && !l.retAt);
   if (!open) return null;
   const name = open.person.split(/\s*[+&]\s*/)[0].trim();
+  // The duty saved when he received the car stays with it until he hands it over; older records fall back to today's roster.
+  if (open.duty) return { person: name, kind: open.duty };
   const row = (S.roster || []).find(r => r.date === todayISO() && shortName(r.person) === shortName(name) && (!r.carId || r.carId === car.id));
   return { person: name, kind: row ? row.kind || 'standby' : null };
 }
