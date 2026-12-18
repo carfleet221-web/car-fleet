@@ -821,6 +821,20 @@ function renderBoard() {
       sb.map((c, si) => { const sc = colorAt(si + 4); return `<div class="gr-row" style="border-right:6px solid ${sc}"><div class="gr-label" style="background:${sc}22;color:${sc}">احتياط ${si + 1}</div>${carBlock(c, mineIds.has(c.id))}</div>`; }).join('') + '</div>';
   }
   out.innerHTML = h;
+  const mm = $('monthMaintOut'); if (mm) mm.innerHTML = monthMaintHtml();
+}
+
+// This month's maintenance and repairs, each with its reason, and the car notes of the month.
+function monthMaintHtml() {
+  const ym = todayISO().slice(0, 7);
+  const rows = [];
+  S.svc.filter(r => String(r.date || '').slice(0, 7) === ym).forEach(r => rows.push({ d: String(r.date), car: r.carId, kind: 'صيانة' + (r.kind ? ' - ' + r.kind : ''), reason: r.reason || '—', by: r.person || '—' }));
+  S.notes.filter(n => String(n.at || '').slice(0, 7) === ym).forEach(n => rows.push({ d: String(n.at).slice(0, 10), car: n.carId, kind: n.type || 'ملاحظة', reason: n.text || '—', by: n.by || '—' }));
+  if (!rows.length) return '<div class="card"><h2>صيانة وملاحظات هذا الشهر</h2><div class="muted">لا توجد صيانة أو ملاحظات هذا الشهر.</div></div>';
+  rows.sort((a, b) => b.d.localeCompare(a.d));
+  return '<div class="card"><h2>صيانة وملاحظات هذا الشهر</h2><div class="tbl"><table><thead><tr><th>التاريخ</th><th>السيارة</th><th>النوع</th><th>العلة أو السبب</th><th>بواسطة</th></tr></thead><tbody>' +
+    rows.map(r => { const c = carById(r.car); return `<tr><td>${esc(fmtDate(parseISO(r.d)))}</td><td>${esc(c ? c.name : 'محذوفة')}</td><td>${esc(r.kind)}</td><td class="wrap">${esc(r.reason)}</td><td>${esc(r.by)}</td></tr>`; }).join('') +
+    '</tbody></table></div></div>';
 }
 
 // At the start of each month every car's odometer must be written before the app opens for a signed-in person.
