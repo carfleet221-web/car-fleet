@@ -898,6 +898,12 @@ function renderBoard() {
     h += '<h2 style="margin-top:14px">السيارات الاحتياطية (Standby)</h2><div class="gr-list">' +
       sb.map((c, si) => { const sc = colorAt(si + 4); return `<div class="gr-row" style="border-right:6px solid ${sc}"><div class="gr-label" style="background:${sc}22;color:${sc}">احتياط ${si + 1}</div>${carBlock(c, mineIds.has(c.id))}</div>`; }).join('') + '</div>';
   }
+  // Oil-field vehicles: their own section on the month board (they can be lent to any section).
+  const oil = sortedCars().filter(c => c.section === 'المناطق النفطية');
+  if (oil.length) {
+    h += '<h2 style="margin-top:14px">مركبة المناطق النفطية</h2><div class="gr-list">' +
+      oil.map((c, oi) => { const oc = colorAt(oi + 8); return `<div class="gr-row" style="border-right:6px solid ${oc}"><div class="gr-label" style="background:${oc}22;color:${oc}">مركبة ${oi + 1}</div>${carBlock(c, mineIds.has(c.id))}</div>`; }).join('') + '</div>';
+  }
   out.innerHTML = h;
   const mm = $('monthMaintOut'); if (mm) mm.innerHTML = monthMaintHtml();
 }
