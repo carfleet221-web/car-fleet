@@ -781,7 +781,9 @@ function carBlock(car, mine) {
   const docLine = docDays !== null && docDays <= 30
     ? `<div class="cc-line" style="color:${docDays < 0 ? '#c62828' : '#b45309'};font-weight:bold">${docDays < 0 ? 'انتهت ملكية السيارة، يجب تجديدها فوراً' : 'تنتهي ملكية السيارة بعد ' + docDays + ' يوم (' + esc(fmtDate(parseISO(car.docExpiry))) + ')'}</div>`
     : '';
-  const reading = docLine + (monthReadingDone(car)
+  // Fuel card of any company, as a picture on the car's card.
+  const fuelLine = car.fuelPhoto ? `<div class="cc-line"><span class="muted">بطاقة محطة التعبئة:</span><img src="${esc(car.fuelPhoto)}" alt="" style="display:block;width:150px;max-width:100%;height:auto;border-radius:6px;margin-top:4px"></div>` : '';
+  const reading = docLine + fuelLine + (monthReadingDone(car)
     ? `<div class="cc-line muted">عداد هذا الشهر: <span class="num">${fmtNum(car.km)}</span> كم</div>`
     : '<div class="cc-line" style="color:#c62828;font-weight:bold">لم يُكتب عداد هذا الشهر</div>');
   const toConfirm = !!open && !!open.pending && open.pending.to === currentName();
