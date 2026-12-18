@@ -23,6 +23,10 @@ const PHOTO_FIRST_MSG = 'أضف صورة السيارة أولاً من جدول
 function togglePm(id, on) {
   const car = carById(id); if (!car) return;
   car.type = on ? 'PM' : 'SB';
+  if (on) {
+    const pmN = S.cars.filter(c => c.type === 'PM').length, have = groupsList().length;
+    if (pmN > have) S.emptyGroups = (S.emptyGroups || 0) + (pmN - have);
+  }
   commit();
 }
 
@@ -233,6 +237,7 @@ function genGroups() {
   const lines = [];
   for (let i = 0; i < names.length; i += size) lines.push(names.slice(i, i + size).join(' + '));
   S.groupsText = lines.join('\n');
+  S.emptyGroups = 0;
   S.settings.mode = mode;
   msg('staffMsg', 'تم إنشاء ' + lines.length + ' مجموعة', true);
   commit();
@@ -241,7 +246,11 @@ function genGroups() {
 // Moves a person into a group slot (0 = first member, 1 = second). A person is in one group only,
 // and no group may be left empty.
 // People who are exempt from duties stay on the staff list but belong to no group.
-function setGroupsFrom(groups) { S.groupsText = groups.filter(g => g.length).map(g => g.join(' + ')).join('\n'); }
+function setGroupsFrom(groups) {
+  const named = groups.filter(g => g.length);
+  S.groupsText = named.map(g => g.join(' + ')).join('\n');
+  S.emptyGroups = groups.length - named.length;
+}
 function toggleExempt(name) {
   const ex = (S.exempt || []).slice();
   if (ex.includes(name)) {
@@ -295,7 +304,7 @@ function setMember(gi, slot, name) {
     }
   }
   groups[gi] = members;
-  S.groupsText = groups.map(g => g.join(' + ')).join('\n');
+  setGroupsFrom(groups);
   msg('staffMsg', name ? 'نُقل ' + name + ' إلى G' + (gi + 1) : 'أُزيل فرد من G' + (gi + 1), true);
   commit();
 }

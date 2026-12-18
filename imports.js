@@ -155,6 +155,7 @@ function importStaff() {
   const groupErr = checkGroups(groups.map(g => g.join(' + ')).join('\n'));
   if (groupErr) return msg('staffImportMsg', groupErr, false);
   S.groupsText = groups.map(g => g.join(' + ')).join('\n');
+  S.emptyGroups = 0;
   S.namesText = names.join('\n');
   S.settings.mode = groups.some(g => g.length > 1) ? 'pair' : 'single';
   $('staffPaste').value = '';

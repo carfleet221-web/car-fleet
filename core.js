@@ -79,6 +79,7 @@ function normalize(d) {
   b.empIds = d.empIds && typeof d.empIds === 'object' ? d.empIds : {};
   b.empMail = d.empMail && typeof d.empMail === 'object' ? d.empMail : {};
   b.sbGroups = d.sbGroups && typeof d.sbGroups === 'object' ? d.sbGroups : {};
+  b.emptyGroups = Math.max(0, parseInt(d.emptyGroups, 10) || 0);
   b.admins = Array.isArray(d.admins) ? d.admins.map(String) : [];
   b.authorized = Array.isArray(d.authorized) ? d.authorized.map(String) : [];
 b.autinIds = d.autinIds && typeof d.autinIds === 'object' ? d.autinIds : {};
@@ -99,8 +100,10 @@ const pmCars = () => S.cars.map((c, i) => ({ c, i })).filter(x => x.c.type === '
   .sort((a, b) => { const x = rotOrder(a.c), y = rotOrder(b.c); return x === y ? a.i - b.i : (x < y ? -1 : 1); })
   .map(x => x.c);
 const sbCars = () => S.cars.filter(c => c.type === 'SB');
+// Named groups first, then the empty units created when cars join PM (filled by hand in the staff tab).
 const groupsList = () => S.groupsText.split('\n').map(x => x.trim()).filter(Boolean)
-  .map(l => l.split(/\s*[+&]\s*/).map(x => x.trim()).filter(Boolean)).filter(a => a.length);
+  .map(l => l.split(/\s*[+&]\s*/).map(x => x.trim()).filter(Boolean)).filter(a => a.length)
+  .concat(Array.from({ length: S.emptyGroups || 0 }, () => []));
 // Returns an Arabic error if the group text breaks the rules (1 or 2 people per group, nobody in two groups), else ''.
 const checkGroups = text => {
   const seen = new Set();

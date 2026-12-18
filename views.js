@@ -3,7 +3,7 @@
 // The person's Autin ID is shown after the name in team and group lists.
 const autinOf = n => (S.autinIds || {})[n] || '';
 const nameTag = n => pn(n) + (autinOf(n) ? ' <span class="muted">(' + esc(autinOf(n)) + ')</span>' : '');
-const groupTag = g => g.map(n => autinOf(n) ? pn(n, autinOf(n)) : nameTag(n)).join(' + ');
+const groupTag = g => g.length ? g.map(n => autinOf(n) ? pn(n, autinOf(n)) : nameTag(n)).join(' + ') : '<span class="muted">فارغة</span>';
 
 function msg(id, text, ok) {
   const el = $(id); if (!el) return;
