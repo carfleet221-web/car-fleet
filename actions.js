@@ -945,12 +945,12 @@ function exportCarReport() {
     const svc = S.svc.filter(r => r.carId === c.id).sort((a, b) => String(b.date).localeCompare(String(a.date)));
     const nts = S.notes.filter(n => n.carId === c.id);
     const kms = S.kmLog.filter(r => r.carId === c.id);
-    summary.push([c.name, c.type === 'PM' ? 'PM' : 'Standby', c.section || '', +c.km || 0, +c.intervalKm || 0, +c.intervalDays || 0,
+    summary.push([c.name, c.type === 'PM' ? 'PM' : 'Standby', c.section || '', +c.km || 0, +c.intervalKm || 0, periodDays(c),
       +c.lastSvcKm || 0, fd(c.lastSvcDate), st.nextDate ? ymd(st.nextDate) : '—', st.kmLeft, st.daysLeft, STATUS[st.status] || '', svc.length, nts.length]);
     const rows = [
       ['بيانات السيارة', ''],
       ['الاسم', c.name], ['النوع', c.type === 'PM' ? 'PM' : 'Standby'], ['القسم', c.section || ''],
-      ['العداد الحالي (كم)', +c.km || 0], ['فترة الصيانة (كم)', +c.intervalKm || 0], ['فترة الصيانة (أيام)', +c.intervalDays || 0],
+      ['العداد الحالي (كم)', +c.km || 0], ['فترة الصيانة (كم)', +c.intervalKm || 0], ['فترة الصيانة (أيام)', periodDays(c)],
       ['عداد آخر صيانة (كم)', +c.lastSvcKm || 0], ['تاريخ آخر صيانة', fd(c.lastSvcDate)],
       ['الصيانة القادمة', st.nextDate ? ymd(st.nextDate) : '—'], ['المتبقي (كم)', st.kmLeft], ['المتبقي (أيام)', st.daysLeft], ['الحالة', STATUS[st.status] || ''],
       [], ['الصيانة والإصلاح'],

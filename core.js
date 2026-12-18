@@ -195,6 +195,10 @@ function carAvgKm(car) {
   });
   return sum > 0 ? sum / 30 : Math.max(1, (+car.dailyKm) || 1);
 }
+// The day period follows the km period: 5000 km = 90 days, 10000 km = 180 days; other values use the stored days.
+const STD_DAYS = { 5000: 90, 10000: 180 };
+function periodDays(car) { return STD_DAYS[+car.intervalKm] || (+car.intervalDays || 0); }
+
 function carStatus(car) {
   const today = startOf(new Date());
   const avg = carAvgKm(car);
@@ -202,7 +206,7 @@ function carStatus(car) {
   const kmLeft = (+car.lastSvcKm || 0) + (+car.intervalKm || 0) - (+car.km || 0);
   const kmDays = kmLeft <= 0 ? 0 : Math.floor(kmLeft / avg);
   const last = parseISO(car.lastSvcDate) || today;
-  const dueDate = parseISO(car.maintDate) || addDays(last, +car.intervalDays || 0);  // a date set in the cars table wins
+  const dueDate = parseISO(car.maintDate) || addDays(last, periodDays(car));  // a date set in the cars table wins
   const dateLeft = daysBetween(today, dueDate);
   const byKm = kmDays <= dateLeft;
   const daysLeft = byKm ? kmDays : dateLeft;

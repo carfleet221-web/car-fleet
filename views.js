@@ -176,7 +176,7 @@ function carCard(car) {
       ${field('آخر صيانة عند (كم)', 'lastSvcKm', car.lastSvcKm)}
       ${field('تاريخ آخر صيانة', 'lastSvcDate', car.lastSvcDate, 'date')}
       ${field('فترة الصيانة (كم)', 'intervalKm', car.intervalKm)}
-      ${field('فترة الصيانة (أيام)', 'intervalDays', car.intervalDays)}
+      ${field('فترة الصيانة (أيام)', 'intervalDays', periodDays(car))}
       ${field('التنبيه قبل (كم)', 'alertKm', car.alertKm)}
       ${field('التنبيه قبل (أيام)', 'alertDays', car.alertDays)}
       ${field('متوسط مبدئي (كم/يوم)', 'dailyKm', car.dailyKm)}
