@@ -100,9 +100,12 @@ function notifyOnce(items) {
 }
 
 // The group that uses a car this month (PM rotation, or the standby team), and who holds it now.
+// The rule "alone in a PM group = his PM car is his standby car" is on unless switched off in the roster tab.
+const soloRuleOn = () => (S.settings || {}).soloPm !== false;
 // First names of people who are alone in a PM group this month. They have no standby car.
 function soloPmShortNames() {
   const out = new Set();
+  if (!soloRuleOn()) return out;
   S.cars.filter(c => c.type === 'PM').forEach(c => { const g = groupArrNow(c); if (g.length === 1) out.add(shortName(g[0])); });
   return out;
 }
@@ -345,6 +348,7 @@ function renderSb() {
   });
   html += '</div></div>';
   html += monthBoardHtml();
+  html += `<div class="row" style="margin-bottom:8px"><button class="btn light sm" data-act="toggleSoloRule">${soloRuleOn() ? 'إلغاء قاعدة الوحيد في مجموعة PM (ترجع المجموعات كالعادة)' : 'تفعيل قاعدة الوحيد في مجموعة PM'}</button></div>`;
   if ((S.rosterFiles || []).length) {
     html += '<div class="card"><h2>الملفات المستوردة</h2>' + S.rosterFiles.map(f =>
       `<div class="row" style="justify-content:space-between;align-items:center;margin:4px 0"><span>${esc(f.name)} (${esc(f.count)} يوم)</span><button class="btn light sm" data-act="delRosterFile" data-key="${esc(f.key)}">حذف</button></div>`
@@ -655,7 +659,7 @@ function dutyFor(car, date) {
   const found = rs.find(r => r.kind !== 'packup') || rs[0];
   if (found) return found;
   // A PM car whose group is one person all month is that person's standby car.
-  const solo = car.type === 'PM' && groupArrNow(car).length === 1 ? groupArrNow(car)[0] : null;
+  const solo = soloRuleOn() && car.type === 'PM' && groupArrNow(car).length === 1 ? groupArrNow(car)[0] : null;
   return solo ? { id: 'solo-' + car.id, date, person: solo, carId: car.id, kind: 'standby', virtual: true } : null;
 }
 // Standby (S) or Packup (P); rows saved before this change count as standby.
@@ -695,7 +699,7 @@ function carBlock(car, mine) {
   }
   else {
     // A PM car held by one person all month is his standby car: he is Standby unless the roster says Packup.
-    const g = groupArrNow(car);
+    const g = soloRuleOn() ? groupArrNow(car) : [];
     if (g.length === 1) {
       const row = (S.roster || []).find(r => r.date === todayISO() && shortName(r.person) === shortName(g[0]));
       dutyLine = `<div class="duty-line">المناوب اليوم: <b>${pn(g[0], shortName(g[0]))} (${rosterKind(row || { kind: 'standby' })})</b></div>`;

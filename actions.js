@@ -749,6 +749,7 @@ document.addEventListener('click', e => {
     case 'delNote': delNote(b.dataset.id); break;
     case 'delRoster': S.roster = S.roster.filter(r => r.id !== b.dataset.id); commit(); break;
     case 'delRosterFile': delRosterFile(b.dataset.key); break;
+    case 'toggleSoloRule': S.settings = Object.assign({}, S.settings || {}, { soloPm: !soloRuleOn() }); commit(); break;
     case 'clearRoster': if (confirm('حذف كل الأشخاص من المناوبة؟')) clearRoster(); break;
     case 'photoClear': clearPhoto(b.dataset.car); break;
     case 'login': login(); break;

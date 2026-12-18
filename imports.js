@@ -213,7 +213,7 @@ function importRosterExcel() {
           const date = ym[1] + '-' + ym[2] + '-' + String(dayCol[c]).padStart(2, '0');
           let cid = carId;
           if (!cid) {
-            const solo = S.cars.filter(c => c.type === 'PM' && groupArrNow(c).length === 1 && shortName(groupArrNow(c)[0]) === shortName(person));
+            const solo = !soloRuleOn() ? [] : S.cars.filter(c => c.type === 'PM' && groupArrNow(c).length === 1 && shortName(groupArrNow(c)[0]) === shortName(person));
             if (solo.length === 1) cid = solo[0].id;
           }
           if (!cid && !soloPmShortNames().has(shortName(person))) { const own = sbs.filter(s => ((S.sbGroups || {})[s.id] || []).includes(person)); if (own.length === 1) cid = own[0].id; }
