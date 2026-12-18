@@ -72,6 +72,7 @@ function normalize(d) {
   // The roster starts fresh each month: rows and file entries from earlier months are dropped.
   const thisMonth = todayISO().slice(0, 7);
   b.roster = onePerDay((Array.isArray(d.roster) ? d.roster : []).filter(r => String(r.date || '').slice(0, 7) >= thisMonth));
+  b.exempt = Array.isArray(d.exempt) ? d.exempt : [];
   b.rosterFiles = (Array.isArray(d.rosterFiles) ? d.rosterFiles : []).filter(f => String(f.month || '') >= thisMonth);
   b.notes = Array.isArray(d.notes) ? d.notes : [];
   b.kmLog = Array.isArray(d.kmLog) ? d.kmLog : [];

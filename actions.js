@@ -233,7 +233,42 @@ function genGroups() {
 
 // Moves a person into a group slot (0 = first member, 1 = second). A person is in one group only,
 // and no group may be left empty.
+// People who are exempt from duties stay on the staff list but belong to no group.
+function setGroupsFrom(groups) { S.groupsText = groups.filter(g => g.length).map(g => g.join(' + ')).join('\n'); }
+function toggleExempt(name) {
+  const ex = (S.exempt || []).slice();
+  if (ex.includes(name)) {
+    S.exempt = ex.filter(x => x !== name);
+    msg('staffMsg', name + ' لم يعد معفى من المهام', true);
+  } else {
+    S.exempt = ex.concat([name]);
+    setGroupsFrom(groupsList().map(g => g.filter(n => n !== name)));
+    S.sbGroups = Object.fromEntries(Object.entries(S.sbGroups || {}).map(([k, v]) => [k, (v || []).filter(n => n !== name)]));
+    msg('staffMsg', name + ' معفى من المهام ولا ينتمي إلى أي مجموعة', true);
+  }
+  commit();
+}
+function delPerson(name) {
+  if (!confirm('حذف ' + name + ' من قائمة الموظفين؟')) return;
+  S.namesText = S.namesText.split('\n').map(x => x.trim()).filter(x => x && x !== name).join('\n');
+  setGroupsFrom(groupsList().map(g => g.filter(n => n !== name)));
+  S.exempt = (S.exempt || []).filter(x => x !== name);
+  const ids = Object.assign({}, S.empIds || {}); delete ids[name]; S.empIds = ids;
+  commit();
+}
+function addPerson() {
+  const name = $('newPersonName').value.trim(), no = $('newPersonNo').value.trim();
+  if (!name) return msg('staffMsg', 'اكتب اسم الموظف', false);
+  const list = S.namesText.split('\n').map(x => x.trim()).filter(Boolean);
+  if (list.includes(name)) return msg('staffMsg', 'الموظف موجود مسبقاً', false);
+  S.namesText = list.concat([name]).join('\n');
+  if (no) S.empIds = Object.assign({}, S.empIds || {}, { [name]: no });
+  msg('staffMsg', 'أُضيف ' + name + ' وهو بدون مجموعة', true);
+  commit();
+}
+
 function setMember(gi, slot, name) {
+  if (name && (S.exempt || []).includes(name)) return msg('staffMsg', name + ' معفى من المهام ولا يُضاف إلى مجموعة', false);
   const groups = groupsList().map(g => g.slice());
   const cur = groups[gi] || [];
   const slots = [cur[0] || '', cur[1] || ''];
@@ -767,6 +802,9 @@ document.addEventListener('click', e => {
     case 'delNote': delNote(b.dataset.id); break;
     case 'delRoster': S.roster = S.roster.filter(r => r.id !== b.dataset.id); commit(); break;
     case 'delRosterFile': delRosterFile(b.dataset.key); break;
+    case 'toggleExempt': toggleExempt(b.dataset.name); break;
+    case 'delPerson': delPerson(b.dataset.name); break;
+    case 'addPerson': addPerson(); break;
     case 'toggleSoloRule': S.settings = Object.assign({}, S.settings || {}, { soloPm: !soloRuleOn() }); applySoloRoster(); commit(); break;
     case 'clearRoster': if (confirm('حذف كل الأشخاص من المناوبة؟')) clearRoster(); break;
     case 'photoClear': clearPhoto(b.dataset.car); break;

@@ -209,6 +209,7 @@ function importRosterExcel() {
         if (!marks.length) return;
         const person = matchStaffName(raw, appNames);
         if (!person) { unmatched.push(raw); return; }
+        if ((S.exempt || []).includes(person)) return;
         marks.forEach(c => {
           const date = ym[1] + '-' + ym[2] + '-' + String(dayCol[c]).padStart(2, '0');
           let cid = carId;

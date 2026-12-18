@@ -444,14 +444,21 @@ function staffEditor(g) {
       `<td><select data-grp="${gi}" data-slot="0">${opts(m[0])}</select></td>` +
       `<td><select data-grp="${gi}" data-slot="1">${opts(m[1])}</select></td></tr>`).join('') +
     '</tbody></table></div>';
-  const free = names.filter(n => where[n] === undefined);
+  const ex = S.exempt || [];
+  const free = names.filter(n => where[n] === undefined && !ex.includes(n));
   if (free.length) h += `<div class="banner warn" style="margin-top:8px">بدون مجموعة: ${free.map(n => esc(n)).join('، ')}</div>`;
-  h += '<h2 style="margin-top:14px">الأشخاص والمجموعة المشارك فيها</h2><div class="tbl"><table><thead><tr><th>الاسم</th><th>المجموعة</th><th>الرقم الوظيفي</th><th>البريد الإلكتروني</th></tr></thead><tbody>' +
+  const actCell = n => `<td><button class="btn light sm" data-act="toggleExempt" data-name="${esc(n)}">${ex.includes(n) ? 'إلغاء الإعفاء' : 'معفى من المهام'}</button> <button class="btn light sm" data-act="delPerson" data-name="${esc(n)}">حذف</button></td>`;
+  h += '<h2 style="margin-top:14px">الأشخاص والمجموعة المشارك فيها</h2><div class="tbl"><table><thead><tr><th>الاسم</th><th>المجموعة</th><th>الرقم الوظيفي</th><th>البريد الإلكتروني</th><th>الإجراءات</th></tr></thead><tbody>' +
     names.map(n => {
-      if (where[n] === undefined) return `<tr><td>${renameCell(n)}</td><td class="muted">بدون مجموعة</td>${empCell(n)}${mailCell(n)}</tr>`;
+      if (ex.includes(n)) return `<tr><td>${renameCell(n)}</td><td><span style="color:#b45309;font-weight:700">معفى من المهام</span></td>${empCell(n)}${mailCell(n)}${actCell(n)}</tr>`;
+      if (where[n] === undefined) return `<tr><td>${renameCell(n)}</td><td class="muted">بدون مجموعة</td>${empCell(n)}${mailCell(n)}${actCell(n)}</tr>`;
       const partner = g[where[n]].filter(x => x !== n);
-      return `<tr><td>${renameCell(n)}</td><td>G${where[n] + 1}${partner.length ? ' مع ' + partner.map(nameTag).join(' + ') : ' (فرد)'}</td>${empCell(n)}${mailCell(n)}</tr>`;
-    }).join('') + '</tbody></table></div>';
+      return `<tr><td>${renameCell(n)}</td><td>G${where[n] + 1}${partner.length ? ' مع ' + partner.map(nameTag).join(' + ') : ' (فرد)'}</td>${empCell(n)}${mailCell(n)}${actCell(n)}</tr>`;
+    }).join('') + '</tbody></table></div>' +
+    '<h2 style="margin-top:14px">إضافة موظف</h2><div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">' +
+    '<label class="f"><span>الاسم</span><input id="newPersonName"></label>' +
+    '<label class="f"><span>الرقم الوظيفي</span><input id="newPersonNo" inputmode="numeric"></label>' +
+    '<div class="shrink"><button class="btn" data-act="addPerson">إضافة الموظف</button></div></div>';
   return h;
 }
 
