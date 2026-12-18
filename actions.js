@@ -467,7 +467,8 @@ function setMember(gi, slot, name) {
   if (name && slots[1 - slot] === name) return fail('الشخص موجود في المجموعة نفسها');
   slots[slot] = name;
   const members = slots.filter(Boolean);
-  if (!members.length) return fail('لا يمكن ترك المجموعة فارغة. انقل شخصاً إليها بدلاً من ذلك');
+  // Emptying the whole group removes it; its last person stays on the staff list without a group.
+  const dissolve = !members.length;
   // Moving a person out of another group: if that group becomes empty, the group is dissolved (merge).
   const emptied = [];
   if (name) {
@@ -479,12 +480,14 @@ function setMember(gi, slot, name) {
       if (!groups[j].length) emptied.push(j);
     }
   }
-  const displaced = cur[slot] && cur[slot] !== name && !members.includes(cur[slot]) ? cur[slot] : '';
+  // A displaced person gets his own group only if he is in no other group.
+  const stillGrouped = who => groups.some((g, j) => j !== gi && g.includes(who));
+  const displaced = !dissolve && cur[slot] && cur[slot] !== name && !members.includes(cur[slot]) && !stillGrouped(cur[slot]) ? cur[slot] : '';
   groups[gi] = members;
-  const kept = groups.filter((g, i) => !emptied.includes(i));
+  const kept = groups.filter((g, i) => !emptied.includes(i) && !(dissolve && i === gi));
   if (displaced) kept.push([displaced]);  // he stays on the staff list with his own group
   setGroupsFrom(kept);
-  msg('staffMsg', name ? 'نُقل ' + name + ' إلى G' + (gi + 1) : 'أُزيل فرد من G' + (gi + 1), true);
+  msg('staffMsg', dissolve ? 'أُلغيت G' + (gi + 1) : name ? 'نُقل ' + name + ' إلى G' + (gi + 1) : 'أُزيل فرد من G' + (gi + 1), true);
   commit();
 }
 
