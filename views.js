@@ -667,7 +667,7 @@ function handoverPanel(car, open) {
   return `<div style="width:100%;border-top:1px solid var(--line);margin-top:8px;padding-top:10px;text-align:right">
     <div><b>تسليم السيارة</b></div>
     <div style="margin-top:6px">${list}</div>
-    <div class="row" style="align-items:flex-end;margin-top:8px"><label class="f"><span>تسليم إلى أي موظف (اكتب الاسم أو اختره)</span><input id="hoName-${id}" list="personList" autocomplete="off"></label><div class="shrink"><button class="btn light" data-act="hoAny" data-car="${id}">تسليم</button></div></div>
+    <div class="row" style="align-items:flex-end;margin-top:8px"><label class="f"><span>تسليم إلى موظف</span><select id="hoName-${id}"><option value="">— اختر الموظف —</option>${staffNameList().filter(n => n !== currentName()).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></label><div class="shrink"><button class="btn light" data-act="hoAny" data-car="${id}">تسليم</button></div></div>
     <div class="err" id="bkErr-${id}"></div>
   </div>`;
 }
