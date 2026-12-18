@@ -331,10 +331,22 @@ function renderPm() {
   const now = new Date(), curKey = now.getFullYear() * 12 + now.getMonth();
   html += '<div class="tbl"><table><thead><tr><th>الشهر</th>' +
     pm.cars.map(c => `<th>${esc(c.name)}</th>`).join('') + '<th>بدون سيارة</th></tr></thead><tbody>';
+  // This month: a car still held by last month's group (no handover or receipt yet) counts for that group too.
+  const curIdx = pm.rows.findIndex(r => r.d.getFullYear() * 12 + r.d.getMonth() === curKey);
+  const stillWithPrev = (x, c) => {
+    if (curIdx < 0) return '';
+    const open = S.logs.find(l => l.carId === x.car.id && !l.retAt);
+    if (!open) return '';
+    const prev = (((c - (curIdx - 1)) % G) + G) % G;
+    if (prev === x.group) return '';
+    const who = shortName(String(open.person).split(/\s*[+&]\s*/)[0]);
+    if (!pm.groups[prev].some(n => shortName(n) === who)) return '';
+    return groupTag(pm.groups[prev]) + ' <span class="muted">(لم يُسلَّم بعد)</span>، ';
+  };
   pm.rows.forEach(r => {
     const cur = r.d.getFullYear() * 12 + r.d.getMonth() === curKey;
     html += `<tr class="${cur ? 'cur' : ''}"><td>${esc(fmtMonth(r.d))}</td>` +
-      r.cells.map(x => `<td class="wrap">${x.group >= 0 ? groupTag(pm.groups[x.group]) : '—'}</td>`).join('') +
+      r.cells.map((x, c) => `<td class="wrap">${x.group >= 0 ? (cur ? stillWithPrev(x, c) : '') + groupTag(pm.groups[x.group]) : '—'}</td>`).join('') +
       `<td class="wrap muted">${r.waiting.length ? r.waiting.map(g => groupTag(pm.groups[g])).join('، ') : '—'}</td></tr>`;
   });
   html += '</tbody></table></div>';
