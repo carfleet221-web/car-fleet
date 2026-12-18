@@ -793,6 +793,43 @@ function renamePerson(oldName, raw) {
   commit();
 }
 
+// Replaces the whole staff list from a file (Excel or CSV). Each row: number, name, email (any order).
+// Groups are cleared, so they are generated again from the new names.
+function importStaffRows(rows) {
+  const ids = {}, mails = {}, names = [];
+  const skipped = [];
+  rows.forEach(cells => {
+    const c = cells.map(x => String(x == null ? '' : x).trim()).filter(Boolean);
+    if (!c.length) return;
+    const no = c.find(x => /^\d+$/.test(normDigits(x)));
+    const mail = c.find(x => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));
+    const name = c.filter(x => x !== no && x !== mail && /[A-Za-z\u0600-\u06FF]/.test(x)).sort((a, b) => b.length - a.length)[0];
+    if (!name) return skipped.push(c.join(' '));
+    if (names.includes(name)) return;
+    names.push(name);
+    if (no) ids[name] = normDigits(no);
+    if (mail) mails[name] = mail;
+  });
+  if (!names.length) return msg('staffMsg', 'لم أجد أسماء في الملف', false);
+  S.namesText = names.join('\n');
+  S.empIds = ids; S.empMail = mails;
+  S.exempt = (S.exempt || []).filter(n => names.includes(n));
+  S.groupsText = ''; S.emptyGroups = 0;
+  msg('staffMsg', 'استُبدلت القائمة بـ ' + names.length + ' موظفاً. اضغط "توليد المجموعات من الأسماء" لإنشاء المجموعات' + (skipped.length ? '، ولم يُقرأ: ' + skipped.join('، ') : ''), true);
+  commit();
+}
+
+function handleStaffFile(input) {
+  const file = input.files && input.files[0]; if (!file || typeof XLSX === 'undefined') return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const wb = XLSX.read(new Uint8Array(reader.result), { type: 'array' });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+    importStaffRows(rows);
+  };
+  reader.readAsArrayBuffer(file);
+}
+
 // Saves staff numbers and emails from pasted rows: number, name, email (tab-separated, as copied from Excel).
 function importStaffPaste() {
   const raw = ($('staffPaste') || {}).value || '';
@@ -1096,6 +1133,7 @@ document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset && t.dataset.pmcar) { togglePm(t.dataset.pmcar, t.checked); return; }
   if (t.dataset && t.dataset.docfile) { handleDocFile(t); return; }
+  if (t.dataset && t.dataset.staffFile) { handleStaffFile(t); return; }
   if (t.dataset && t.dataset.section !== undefined) { setSection(t.dataset.section, t.value); return; }
   if (t.dataset && t.dataset.field && t.dataset.car) { handleCarField(t); return; }
   if (t.dataset && t.dataset.noteToggle) { const box = $(t.dataset.noteToggle); if (box) box.style.display = t.checked ? '' : 'none'; return; }

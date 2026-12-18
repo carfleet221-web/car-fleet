@@ -66,7 +66,8 @@ function normalize(d) {
   const b = defaultState();
   if (!d || typeof d !== 'object') return b;
   b.settings = Object.assign(b.settings, d.settings || {});
-  b.namesText = typeof d.namesText === 'string' ? d.namesText : '';
+  // Each name once: exact repeats in the list are removed.
+  b.namesText = typeof d.namesText === 'string' ? [...new Set(d.namesText.split('\n').map(x => x.trim()).filter(Boolean))].join('\n') : '';
   b.groupsText = typeof d.groupsText === 'string' ? d.groupsText : '';
   b.cars = Array.isArray(d.cars) && d.cars.length ? d.cars : b.cars;
   b.logs = Array.isArray(d.logs) ? d.logs : [];
