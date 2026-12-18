@@ -279,13 +279,14 @@ function pmCarListHtml() {
   const sorted = S.cars.slice().sort((a, b) => { const x = rotOrder(a), y = rotOrder(b); return x === y ? 0 : (x < y ? -1 : 1); });
   const rows = sorted.map(c => {
     const on = c.type === 'PM';
-    const ord = on ? `<input type="number" min="1" data-field="order" data-car="${esc(c.id)}" value="${esc(c.order == null ? '' : c.order)}" style="width:80px">` : '<span class="muted">—</span>';
-    return `<tr><td><label><input type="checkbox" data-pmcar="${esc(c.id)}"${on ? ' checked' : ''}> ${esc(c.name)}</label></td>` +
-      `<td class="muted">${on ? 'في قائمة PM' : 'خارج القائمة (Standby)'}</td><td>${ord}</td></tr>`;
+    const ord = on ? `<label style="display:flex;align-items:center;gap:6px"><span class="muted">الترتيب</span><input type="number" min="1" data-field="order" data-car="${esc(c.id)}" value="${esc(c.order == null ? '' : c.order)}" style="width:80px"></label>` : '';
+    return `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)">` +
+      `<label style="display:flex;align-items:center;gap:8px;flex:1 1 180px;min-width:0"><input type="checkbox" data-pmcar="${esc(c.id)}"${on ? ' checked' : ''} style="width:auto"> <b>${esc(c.name)}</b></label>` +
+      `<span class="muted" style="flex:0 1 auto">${on ? 'في قائمة PM' : 'خارج القائمة (Standby)'}</span>${ord}</div>`;
   }).join('');
   return `<div class="card"><h2>سيارات قائمة PM</h2>` +
     `<p class="muted" style="margin:0 0 8px">ضع علامة على السيارات التي تدخل دورة PM، ورتّبها من 1 إلى 8. الترتيب ثابت، ويتحرك الأفراد سيارة واحدة للأمام كل شهر.</p>` +
-    `<div class="tbl"><table><thead><tr><th>السيارة</th><th>الحالة</th><th>الترتيب</th></tr></thead><tbody>${rows || '<tr><td colspan="3" class="muted">لا توجد سيارات</td></tr>'}</tbody></table></div></div>`;
+    (rows || '<div class="muted">لا توجد سيارات</div>') + '</div>';
 }
 
 function renderPm() {
