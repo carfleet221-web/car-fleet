@@ -159,8 +159,7 @@ function returnLog(id) {
 }
 
 function delLog(id) {
-  if (armed !== id) { armed = id; renderLog(); return; }  // first click arms, second click deletes
-  armed = null;
+  if (!askTwice('حذف هذا السجل نهائياً؟')) return;
   S.logs = S.logs.filter(l => l.id !== id);
   commit();
 }
@@ -272,7 +271,7 @@ function setSection(name, v) {
   commit();
 }
 function delPerson(name) {
-  if (!confirm('حذف ' + name + ' من قائمة الموظفين؟')) return;
+  if (!askTwice('حذف ' + name + ' من قائمة الموظفين؟')) return;
   S.namesText = S.namesText.split('\n').map(x => x.trim()).filter(x => x && x !== name).join('\n');
   setGroupsFrom(groupsList().map(g => g.filter(n => n !== name)));
   S.exempt = (S.exempt || []).filter(x => x !== name);
@@ -692,9 +691,7 @@ function addNote() {
 }
 
 function delNote(id) {
-  const key = 'n:' + id;
-  if (armed !== key) { armed = key; renderNotes(); return; }  // first click arms, second deletes
-  armed = null;
+  if (!askTwice('حذف هذه الملاحظة نهائياً؟')) return;
   S.notes = S.notes.filter(n => n.id !== id);
   commit();
 }
@@ -827,13 +824,13 @@ document.addEventListener('click', e => {
     case 'noteAdd': addNote(); break;
     case 'noteImport': importNotes(); break;
     case 'delNote': delNote(b.dataset.id); break;
-    case 'delRoster': S.roster = S.roster.filter(r => r.id !== b.dataset.id); commit(); break;
-    case 'delRosterFile': delRosterFile(b.dataset.key); break;
+    case 'delRoster': if (askTwice('حذف هذا السطر من المناوبة؟')) { S.roster = S.roster.filter(r => r.id !== b.dataset.id); commit(); } break;
+    case 'delRosterFile': if (askTwice('حذف هذا الملف وكل أيامه من المناوبة؟')) delRosterFile(b.dataset.key); break;
     case 'toggleExempt': toggleExempt(b.dataset.name); break;
     case 'delPerson': delPerson(b.dataset.name); break;
     case 'addPerson': addPerson(); break;
     case 'toggleSoloRule': S.settings = Object.assign({}, S.settings || {}, { soloPm: !soloRuleOn() }); applySoloRoster(); commit(); break;
-    case 'clearRoster': if (confirm('حذف كل الأشخاص من المناوبة؟')) clearRoster(); break;
+    case 'clearRoster': if (askTwice('حذف كل الأشخاص من المناوبة؟')) clearRoster(); break;
     case 'photoClear': clearPhoto(b.dataset.car); break;
     case 'login': login(); break;
     case 'logout': logout(); break;

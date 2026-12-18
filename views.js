@@ -409,7 +409,7 @@ function renderLog() {
     } else {
       h += `<td>${esc(fmtDT(l.retAt))}</td><td><span class="num">${fmtNum(l.retKm)}</span></td>` +
         `<td><span class="num">${fmtNum(l.retKm - l.recvKm)}</span></td>` +
-        `<td><button class="btn light sm" data-act="delLog" data-id="${id}">${armed === l.id ? 'تأكيد الحذف' : 'حذف'}</button></td></tr>`;
+        `<td><button class="btn light sm" data-act="delLog" data-id="${id}">حذف</button></td></tr>`;
     }
   });
   $('logOut').innerHTML = h + '</tbody></table></div>';
@@ -423,7 +423,7 @@ function renderNotes() {
     const car = carById(n.carId);
     const id = esc(n.id);
     h += `<tr><td>${esc(fmtDT(n.at))}</td><td>${esc(car ? car.name : 'محذوفة')}</td><td>${esc(n.type)}</td><td class="wrap">${esc(n.text)}${n.by ? `<div class="muted">بواسطة: ${esc(n.by)}</div>` : ''}</td>` +
-      `<td><button class="btn light sm" data-act="delNote" data-id="${id}">${armed === 'n:' + n.id ? 'تأكيد الحذف' : 'حذف'}</button></td></tr>`;
+      `<td><button class="btn light sm" data-act="delNote" data-id="${id}">حذف</button></td></tr>`;
   });
   $('notesOut').innerHTML = h + '</tbody></table></div>';
 }
