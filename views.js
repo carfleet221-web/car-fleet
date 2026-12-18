@@ -253,7 +253,7 @@ function renderFleet() {
     `<div class="card" style="margin-top:12px"><h2>سجل قراءات العداد</h2>${kmLogTable()}</div>`;
 }
 
-// PM rotation: car c serves group (c + month) mod G, so every month the cars move on one group.
+// PM rotation: car c serves group (c - month) mod G, so every month the units move forward one car.
 function buildPm() {
   const groups = groupsList(), cars = pmCars(), G = groups.length;
   const m0 = (S.settings.pmStart || '').match(/^(\d{4})-(\d{2})$/);
@@ -263,7 +263,8 @@ function buildPm() {
   const rows = [];
   for (let m = 0; m < n; m++) {
     const d = new Date(start.getFullYear(), start.getMonth() + m, 1);
-    const cells = cars.map((car, c) => ({ car, group: G ? (c + m) % G : -1 }));
+    // Each month the units move forward one car: the unit on car c moves to car c+1.
+    const cells = cars.map((car, c) => ({ car, group: G ? (((c - m) % G) + G) % G : -1 }));
     const served = new Set(cells.filter(x => x.group >= 0).map(x => x.group));
     const waiting = [];
     for (let g = 0; g < G; g++) if (!served.has(g)) waiting.push(g);
@@ -272,9 +273,23 @@ function buildPm() {
   return { groups, cars, rows };
 }
 
+// The PM car list: tick the cars that take part in the rotation (standby cars included) and set their order.
+function pmCarListHtml() {
+  const sorted = S.cars.slice().sort((a, b) => { const x = rotOrder(a), y = rotOrder(b); return x === y ? 0 : (x < y ? -1 : 1); });
+  const rows = sorted.map(c => {
+    const on = c.type === 'PM';
+    const ord = on ? `<input type="number" min="1" data-field="order" data-car="${esc(c.id)}" value="${esc(c.order == null ? '' : c.order)}" style="width:80px">` : '<span class="muted">—</span>';
+    return `<tr><td><label><input type="checkbox" data-pmcar="${esc(c.id)}"${on ? ' checked' : ''}> ${esc(c.name)}</label></td>` +
+      `<td class="muted">${on ? 'في قائمة PM' : 'خارج القائمة (Standby)'}</td><td>${ord}</td></tr>`;
+  }).join('');
+  return `<div class="card"><h2>سيارات قائمة PM</h2>` +
+    `<p class="muted" style="margin:0 0 8px">ضع علامة على السيارات التي تدخل دورة PM، ورتّبها من 1 إلى 8. الترتيب ثابت، ويتحرك الأفراد سيارة واحدة للأمام كل شهر.</p>` +
+    `<div class="tbl"><table><thead><tr><th>السيارة</th><th>الحالة</th><th>الترتيب</th></tr></thead><tbody>${rows || '<tr><td colspan="3" class="muted">لا توجد سيارات</td></tr>'}</tbody></table></div></div>`;
+}
+
 function renderPm() {
   const pm = buildPm(), G = pm.groups.length, C = pm.cars.length;
-  let html = '';
+  let html = pmCarListHtml();
   if (!G) html += '<div class="banner warn">لم تُضف مجموعات بعد. اكتب أسماء الموظفين في تبويب الموظفين والمجموعات، ثم اضغط توليد المجموعات.</div>';
   if (!C) html += '<div class="banner bad">لا توجد سيارات من نوع PM. غيّر نوع السيارة من تبويب الأسطول.</div>';
   if (G && C) {

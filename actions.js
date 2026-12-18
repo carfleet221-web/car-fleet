@@ -19,6 +19,13 @@ document.addEventListener('focusout', () => { if (pending) { pending = false; se
 const needsFirstPhoto = car => !car.photo && !(S.kmLog || []).some(r => r.carId === car.id);
 const PHOTO_FIRST_MSG = 'أضف صورة السيارة أولاً من جدول السيارات، ثم سجّل عدادها.';
 
+// Puts a car in the PM rotation or takes it out (back to Standby).
+function togglePm(id, on) {
+  const car = carById(id); if (!car) return;
+  car.type = on ? 'PM' : 'SB';
+  commit();
+}
+
 function handleCarField(t) {
   const car = carById(t.dataset.car); if (!car) return;
   const f = t.dataset.field, v = normDigits(t.value).trim();
@@ -835,6 +842,7 @@ document.addEventListener('click', e => {
 
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t.dataset && t.dataset.pmcar) { togglePm(t.dataset.pmcar, t.checked); return; }
   if (t.dataset && t.dataset.field && t.dataset.car) { handleCarField(t); return; }
   if (t.dataset && t.dataset.noteToggle) { const box = $(t.dataset.noteToggle); if (box) box.style.display = t.checked ? '' : 'none'; return; }
   if (t.dataset && t.dataset.grp !== undefined) { setMember(+t.dataset.grp, +t.dataset.slot, t.value); return; }
