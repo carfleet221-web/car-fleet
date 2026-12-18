@@ -620,12 +620,12 @@ function receiveFrom(carId) {
 function openPic(carId) {
   const car = carById(carId); if (!car) return;
   // The car photo, then the ownership photo and the fuel card photo when they exist.
-  const pic = (src, label) => `<div style="margin-top:12px"><div class="muted" style="margin-bottom:4px">${label}</div><img src="${esc(src)}" alt="" style="display:block;max-width:90vw;max-height:45vh;object-fit:contain;margin:0 auto"></div>`;
+  const pic = (src, label) => `<div style="margin-top:14px"><div style="font-size:16px;font-weight:bold;margin-bottom:6px;text-align:center">${label}</div><img src="${esc(src)}" alt="" style="display:block;max-width:100%;max-height:45vh;object-fit:contain;margin:0 auto;border-radius:8px"></div>`;
   // Attach or replace a picture: from the phone's files or gallery, or from the camera.
   const id = esc(car.id);
-  const attach = (label, attrs) => `<div style="margin-top:6px"><label class="f" style="display:block"><span>${label}</span><input type="file" accept="image/*" ${attrs} style="font-size:13px"></label></div>`;
+  const attach = (label, attrs) => `<label style="display:block;margin-top:8px;font-size:15px">${label}<input type="file" accept="image/*" ${attrs} style="display:block;width:100%;margin-top:6px;font-size:15px"></label>`;
   const pickers = (title, plainAttr, camAttr) =>
-    `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:8px"><div style="font-weight:bold">${title}</div>` +
+    `<div style="margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:10px 12px"><div style="font-size:16px;font-weight:bold">${title}</div>` +
     attach('من الهاتف (المعرض أو الملفات)', plainAttr) + attach('من الكاميرا', camAttr + ' capture="environment"') + '</div>';
   $('picBody').innerHTML = (car.photo ? pic(car.photo, 'صورة السيارة') : '<div class="muted">لا توجد صورة لهذه السيارة</div>') +
     (car.docPhoto ? pic(car.docPhoto, 'صورة الملكية') : '') +
