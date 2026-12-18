@@ -294,17 +294,19 @@ function setMember(gi, slot, name) {
   slots[slot] = name;
   const members = slots.filter(Boolean);
   if (!members.length) return fail('لا يمكن ترك المجموعة فارغة. انقل شخصاً إليها بدلاً من ذلك');
+  // Moving a person out of another group: if that group becomes empty, the group is dissolved (merge).
+  const emptied = [];
   if (name) {
     for (let j = 0; j < groups.length; j++) {
       if (j === gi) continue;
       const at = groups[j].indexOf(name);
       if (at < 0) continue;
       groups[j].splice(at, 1);
-      if (!groups[j].length) return fail('لا يمكن ترك المجموعة G' + (j + 1) + ' فارغة');
+      if (!groups[j].length) emptied.push(j);
     }
   }
   groups[gi] = members;
-  setGroupsFrom(groups);
+  setGroupsFrom(groups.filter((g, i) => !emptied.includes(i)));
   msg('staffMsg', name ? 'نُقل ' + name + ' إلى G' + (gi + 1) : 'أُزيل فرد من G' + (gi + 1), true);
   commit();
 }
