@@ -66,8 +66,9 @@ function normalize(d) {
   const b = defaultState();
   if (!d || typeof d !== 'object') return b;
   b.settings = Object.assign(b.settings, d.settings || {});
-  // Each name once: exact repeats in the list are removed.
-  b.namesText = typeof d.namesText === 'string' ? [...new Set(d.namesText.split('\n').map(x => x.trim()).filter(Boolean))].join('\n') : '';
+  // Only real names, each once: e-mail addresses, staff numbers and login IDs (like Name.Surname) are removed from the list.
+  const isStaffName = x => !!x && !/@/.test(x) && !/^\d+$/.test(x) && !/^[A-Za-z]+\.[A-Za-z.]+$/.test(x);
+  b.namesText = typeof d.namesText === 'string' ? [...new Set(d.namesText.split('\n').map(x => x.trim()).filter(isStaffName))].join('\n') : '';
   b.groupsText = typeof d.groupsText === 'string' ? d.groupsText : '';
   b.cars = Array.isArray(d.cars) && d.cars.length ? d.cars : b.cars;
   b.logs = Array.isArray(d.logs) ? d.logs : [];
