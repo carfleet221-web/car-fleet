@@ -359,6 +359,12 @@ function groupsCardHtml() {
   return `<div class="card"><h2>مجموعة كل سيارة Standby</h2><div class="tbl"><table><thead><tr><th>السيارة</th><th>الموظفون</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 
+// A person alone in his PM group has that PM car with him: name it next to his duty.
+function soloPmLabel(person) {
+  if (!soloRuleOn()) return '';
+  const car = S.cars.find(c => c.type === 'PM' && groupArrNow(c).length === 1 && shortName(groupArrNow(c)[0]) === shortName(person));
+  return car ? ' مع سيارته <b>' + esc(car.name) + '</b> (PM)' : '';
+}
 // Month board: each day of this month, with the person, status and car for every standby car.
 function monthBoardHtml() {
   const cars = sbCars();
@@ -376,7 +382,7 @@ function monthBoardHtml() {
     // Packup people of the day: every roster row marked P for this date.
     const packs = (S.roster || []).filter(r => r.date === date && r.kind === 'packup');
     const packCell = packs.length
-      ? `<td>${packs.map(r => pn(r.person, shortName(r.person)) + ' (' + rosterKind(r) + ')').join('، ')}</td>`
+      ? `<td>${packs.map(r => pn(r.person, shortName(r.person)) + ' (' + rosterKind(r) + ')' + soloPmLabel(r.person)).join('، ')}</td>`
       : '<td class="muted">—</td>';
     body += `<tr class="${date === todayISO() ? 'cur' : ''}"><td>${d} / ${m}</td>${cells}${packCell}</tr>`;
   }
