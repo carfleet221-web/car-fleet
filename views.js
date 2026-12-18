@@ -164,21 +164,6 @@ function carCard(car) {
     `<label class="f"><span>${label}</span><input type="${type}" min="0" data-field="${key}" data-car="${id}" value="${esc(val)}"></label>`;
   return `<div class="card">
     <div class="car-head">${pill}</div>
-    <div class="grid">
-      <label class="f"><span>الاسم أو رقم اللوحة</span><input type="text" data-field="name" data-car="${id}" value="${esc(car.name)}"></label>
-      <label class="f"><span>النوع</span><select data-field="type" data-car="${id}">
-        <option value="PM"${car.type === 'PM' ? ' selected' : ''}>PM</option>
-        <option value="SB"${car.type !== 'PM' ? ' selected' : ''}>Standby</option></select></label>
-      <label class="f"><span>القسم</span><select data-field="section" data-car="${id}"><option value="">— اختر —</option>${CAR_SECTIONS.map(s => `<option value="${s}"${car.section === s ? ' selected' : ''}>${s}</option>`).join('')}</select></label>
-      ${field('العداد الحالي (كم)', 'km', car.km)}
-      ${field('آخر صيانة عند (كم)', 'lastSvcKm', car.lastSvcKm)}
-      ${field('تاريخ آخر صيانة', 'lastSvcDate', car.lastSvcDate, 'date')}
-      ${field('فترة الصيانة (كم)', 'intervalKm', car.intervalKm)}
-      ${field('فترة الصيانة (أيام)', 'intervalDays', periodDays(car))}
-      ${field('التنبيه قبل (كم)', 'alertKm', car.alertKm)}
-      ${field('التنبيه قبل (أيام)', 'alertDays', car.alertDays)}
-      ${field('متوسط مبدئي (كم/يوم)', 'dailyKm', car.dailyKm)}
-    </div>
     <div class="details">
       مكان الصيانة: ${esc(car.maintPlace || '—')} · رقم مركز الصيانة: ${esc(car.maintPhone || '—')}<br>
       الصيانة القادمة: ${due}<br>
