@@ -69,7 +69,10 @@ function normalize(d) {
   // Only real names, each once: e-mail addresses, staff numbers and login IDs (like Name.Surname) are removed from the list.
   const isStaffName = x => !!x && !/@/.test(x) && !/^\d+$/.test(x) && !/^[A-Za-z]+\.[A-Za-z.]+$/.test(x);
   b.namesText = typeof d.namesText === 'string' ? [...new Set(d.namesText.split('\n').map(x => x.trim()).filter(isStaffName))].join('\n') : '';
-  b.groupsText = typeof d.groupsText === 'string' ? d.groupsText : '';
+  // Group lines keep only real names (numbers, e-mails and login IDs are stripped), each person in one group only.
+  const cleanMember = s => s.replace(/\S+@\S+/g, ' ').replace(/\b\d{4,6}\b/g, ' ').replace(/\b[A-Za-z]+\.[A-Za-z.]+\b/g, ' ').replace(/\s+/g, ' ').trim();
+  const seenInGroups = new Set();
+  b.groupsText = typeof d.groupsText === 'string' ? d.groupsText.split('\n').map(line => line.split(/\s*[+&]\s*/).map(cleanMember).filter(isStaffName).filter(n => !seenInGroups.has(n) && seenInGroups.add(n)).slice(0, 2)).filter(m => m.length).map(m => m.join(' + ')).join('\n') : '';
   b.cars = Array.isArray(d.cars) && d.cars.length ? d.cars : b.cars;
   b.logs = Array.isArray(d.logs) ? d.logs : [];
   b.svc = Array.isArray(d.svc) ? d.svc : [];
