@@ -646,6 +646,13 @@ function carPanel(car, open) {
       <label class="f"><span>العلة أو سبب الصيانة</span><input id="mReason-${id}"></label>
       <div class="shrink"><button class="btn light" data-act="maintSave" data-car="${id}">تسجيل</button></div>
     </div>
+    <div style="margin-top:12px"><b>تسجيل إتمام الصيانة</b></div>
+    <div class="row" style="align-items:flex-end">
+      <label class="f"><span>تاريخ الصيانة التي تمت</span><input type="date" id="bsvcDate-${id}" value="${todayISO()}"></label>
+      <label class="f"><span>عداد الصيانة (كم) - إلزامي</span><input type="number" min="0" inputmode="numeric" id="bsvcKm-${id}" value="${esc(car.km)}"></label>
+      <label class="f"><span>مقدم التسجيل</span><input type="text" id="bsvcPerson-${id}" value="${esc(currentName())}"></label>
+      <div class="shrink"><button class="btn" data-act="svcBoard" data-car="${id}">سجّل صيانة تمت</button></div>
+    </div>
     <div class="err" id="bkErr-${id}"></div>
   </div>`;
 }

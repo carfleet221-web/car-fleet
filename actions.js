@@ -94,18 +94,19 @@ function clearPhoto(id) {
   commit();
 }
 
-function recordService(carId) {
+function recordService(carId, pre = '') {
   const car = carById(carId); if (!car) return;
-  const d = $('svcDate-' + carId).value, raw = $('svcKm-' + carId).value, km = Number(normDigits(raw));
-  const person = $('svcPerson-' + carId).value.trim();
-  if (!parseISO(d)) { msg('fleetMsg', 'حدد تاريخ الصيانة', false); return; }
-  if (raw === '' || !isFinite(km) || km < 0) { msg('fleetMsg', 'اكتب عداد الصيانة بالكيلومتر', false); return; }
-  if (!person) { msg('fleetMsg', 'اكتب اسم الشخص الذي قام بالصيانة', false); return; }
+  const errId = pre ? 'bkErr-' + carId : 'fleetMsg';
+  const d = $(pre + 'svcDate-' + carId).value, raw = $(pre + 'svcKm-' + carId).value, km = Number(normDigits(raw));
+  const person = $(pre + 'svcPerson-' + carId).value.trim();
+  if (!parseISO(d)) { msg(errId, 'حدد تاريخ الصيانة', false); return; }
+  if (raw === '' || !isFinite(km) || km < 0) { msg(errId, 'اكتب عداد الصيانة بالكيلومتر (إلزامي)', false); return; }
+  if (!person) { msg(errId, 'اكتب اسم الشخص الذي قام بالصيانة', false); return; }
   car.lastSvcKm = km; car.lastSvcDate = d;
   car.maintDate = '';  // a finished service starts a new cycle, counted from this date and odometer
   if (km > (+car.km || 0)) setKm(car, km, 'صيانة');
   S.svc.push({ id: uid(), carId, date: d, km, person, byEmp: currentEmp() });
-  msg('fleetMsg', 'سُجلت الصيانة لـ ' + car.name, true);
+  msg(errId, 'سُجلت الصيانة لـ ' + car.name, true);
   commit();
 }
 
@@ -831,6 +832,7 @@ document.addEventListener('click', e => {
     case 'devReset': resetDevices(b.dataset.id); break;
     case 'genGroups': genGroups(); break;
     case 'svc': recordService(b.dataset.car); break;
+    case 'svcBoard': recordService(b.dataset.car, 'b'); break;
     case 'lAdd': addLog(); break;
     case 'ret': returnLog(b.dataset.id); break;
     case 'delLog': delLog(b.dataset.id); break;
