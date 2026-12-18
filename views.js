@@ -580,6 +580,7 @@ function renderWho() {
 
 // The board's odometer form: one car at a time, opened by tapping the car it belongs to.
 let kmOpenCar = null;
+let maintOpenCar = null;
 // The handover panel open on a car card (only one at a time).
 let hoOpenCar = null;
 // True when the open receipt belongs to the signed-in person, alone or as part of their group.
@@ -675,13 +676,10 @@ function handoverConfirmPanel(car, open) {
 }
 
 // The odometer and maintenance panel, opened by the "كتابة الكيلومتر" button on a car card.
-function carPanel(car, open) {
+// The maintenance or repair form: any signed-in person can record it for any car of the fleet.
+function maintBlockHtml(car) {
   const id = esc(car.id);
-  return `<div style="width:100%;border-top:1px solid var(--line);margin-top:8px;padding-top:10px;text-align:right">
-    <div class="row" style="align-items:flex-end">
-      <label class="f"><span>العداد الحالي (كم)</span><input type="number" min="0" inputmode="numeric" id="bk-${id}" style="width:150px"></label>
-      <div class="shrink"><button class="btn" data-act="kmSave" data-car="${id}">حفظ العداد</button></div>
-    </div>
+  return `
     <div style="margin-top:12px"><b>صيانة أو إصلاح</b></div>
     <div class="row" style="align-items:flex-end">
       <label class="f"><span>النوع</span><select id="mKind-${id}" style="width:auto"><option value="صيانة">صيانة</option><option value="إصلاح">إصلاح</option></select></label>
@@ -693,6 +691,20 @@ function carPanel(car, open) {
     </div>
     <div class="muted" style="margin-top:4px">مقدم التسجيل: ${esc(currentName() || '—')}</div>
     <div class="err" id="bkErr-${id}"></div>
+  `;
+}
+function maintPanel(car) {
+  return `<div style="width:100%;border-top:1px solid var(--line);margin-top:8px;padding-top:10px;text-align:right">${maintBlockHtml(car)}</div>`;
+}
+
+function carPanel(car, open) {
+  const id = esc(car.id);
+  return `<div style="width:100%;border-top:1px solid var(--line);margin-top:8px;padding-top:10px;text-align:right">
+    <div class="row" style="align-items:flex-end">
+      <label class="f"><span>العداد الحالي (كم)</span><input type="number" min="0" inputmode="numeric" id="bk-${id}" style="width:150px"></label>
+      <div class="shrink"><button class="btn" data-act="kmSave" data-car="${id}">حفظ العداد</button></div>
+    </div>
+    ${maintBlockHtml(car)}
   </div>`;
 }
 
@@ -768,7 +780,7 @@ function carBlock(car, mine) {
   const iHold = !!open && holdsCar(open), pendingNow = iHold && !!open.pending;
   const canRecv = !!currentName() && !iHold && !toConfirm && (!open || car.type === 'PM');
   const canHo = !!currentName() && iHold && !pendingNow;
-  const kmForm = toConfirm ? handoverConfirmPanel(car, open) : (canHo && hoOpenCar === car.id ? handoverPanel(car, open) : (kmOpenCar !== car.id ? '' : (mine ? carPanel(car, open) : kmOnlyPanel(car))));
+  const kmForm = toConfirm ? handoverConfirmPanel(car, open) : (canHo && hoOpenCar === car.id ? handoverPanel(car, open) : (maintOpenCar === car.id ? maintPanel(car) : (kmOpenCar !== car.id ? '' : (mine ? carPanel(car, open) : kmOnlyPanel(car)))));
   let dutyLine = '';
   if (car.type !== 'PM') {
     const grp = (S.sbGroups || {})[car.id] || [];
@@ -786,6 +798,7 @@ function carBlock(car, mine) {
   const dis = 'disabled style="opacity:.45"';
   const act = currentName()
     ? `<button class="btn light sm" data-act="kmOpen" data-car="${esc(car.id)}">${kmOpenCar === car.id ? 'إخفاء' : 'كتابة الكيلومتر'}</button>`
+      + `<button class="btn light sm" data-act="maintOpen" data-car="${esc(car.id)}">${maintOpenCar === car.id ? 'إخفاء الصيانة' : 'صيانة أو إصلاح'}</button>`
       + (canRecv ? `<button class="btn sm" data-act="${!open ? 'recv' : 'recvFrom'}" data-car="${esc(car.id)}">استلام</button>` : `<button class="btn sm" ${dis}>استلام</button>`)
       + (pendingNow ? `<button class="btn light sm" data-act="hoCancel" data-car="${esc(car.id)}">إلغاء التسليم</button>`
         : canHo ? `<button class="btn sm" data-act="hoOpen" data-car="${esc(car.id)}">${hoOpenCar === car.id ? 'إخفاء التسليم' : 'تسليم'}</button>` : `<button class="btn sm" ${dis}>تسليم</button>`)

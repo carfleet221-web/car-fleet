@@ -480,7 +480,7 @@ function saveMaint(carId) {
   if (km > (+car.km || 0)) setKm(car, km, 'صيانة');
   if (kind === 'صيانة') { car.lastSvcKm = km; car.lastSvcDate = d; car.maintDate = ''; }
   S.svc.push({ id: uid(), carId, date: d, km, person: who, byEmp: currentEmp(), kind, reason, prev });
-  kmOpenCar = hoOpenCar = null;
+  kmOpenCar = hoOpenCar = maintOpenCar = null;
   boardNote = 'سُجّل ' + kind + ' لـ ' + car.name + ' باسم ' + who;
   commit();
 }
@@ -951,6 +951,7 @@ document.addEventListener('click', e => {
     case 'svc': recordService(b.dataset.car); break;
     case 'svcCancel': cancelService(b.dataset.id); break;
     case 'docRead': readDocExpiry(b.dataset.car); break;
+    case 'maintOpen': maintOpenCar = maintOpenCar === b.dataset.car ? null : b.dataset.car; renderAll(); break;
     case 'docClear': { const c = carById(b.dataset.car); if (c && askTwice('حذف هذه الصورة؟')) { c[b.dataset.dk] = ''; commit(); } break; }
     case 'svcEdit': svcEditId = b.dataset.id; renderAll(); break;
     case 'svcSave': svcSave(b.dataset.id); break;
