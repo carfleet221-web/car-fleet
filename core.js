@@ -77,6 +77,7 @@ function normalize(d) {
   b.notes = Array.isArray(d.notes) ? d.notes : [];
   b.kmLog = Array.isArray(d.kmLog) ? d.kmLog : [];
   b.empIds = d.empIds && typeof d.empIds === 'object' ? d.empIds : {};
+  b.empSection = d.empSection && typeof d.empSection === 'object' ? d.empSection : {};
   b.empMail = d.empMail && typeof d.empMail === 'object' ? d.empMail : {};
   b.sbGroups = d.sbGroups && typeof d.sbGroups === 'object' ? d.sbGroups : {};
   b.emptyGroups = Math.max(0, parseInt(d.emptyGroups, 10) || 0);

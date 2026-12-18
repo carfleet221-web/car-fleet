@@ -264,12 +264,19 @@ function toggleExempt(name) {
   }
   commit();
 }
+function setSection(name, v) {
+  const map = Object.assign({}, S.empSection || {});
+  if (v) map[name] = v; else delete map[name];
+  S.empSection = map;
+  commit();
+}
 function delPerson(name) {
   if (!confirm('حذف ' + name + ' من قائمة الموظفين؟')) return;
   S.namesText = S.namesText.split('\n').map(x => x.trim()).filter(x => x && x !== name).join('\n');
   setGroupsFrom(groupsList().map(g => g.filter(n => n !== name)));
   S.exempt = (S.exempt || []).filter(x => x !== name);
   const ids = Object.assign({}, S.empIds || {}); delete ids[name]; S.empIds = ids;
+  const secs = Object.assign({}, S.empSection || {}); delete secs[name]; S.empSection = secs;
   commit();
 }
 function addPerson() {
@@ -590,6 +597,7 @@ function renamePerson(oldName, raw) {
   S.groupsText = S.groupsText.split('\n').map(line => line.split(/\s*[+&]\s*/).map(fix).filter(Boolean).join(' + ')).join('\n');
   if (S.empIds && S.empIds[oldName] !== undefined) { S.empIds[nn] = S.empIds[oldName]; delete S.empIds[oldName]; }
   if (S.empMail && S.empMail[oldName] !== undefined) { S.empMail[nn] = S.empMail[oldName]; delete S.empMail[oldName]; }
+  if (S.empSection && S.empSection[oldName] !== undefined) { S.empSection[nn] = S.empSection[oldName]; delete S.empSection[oldName]; }
   S.roster.forEach(r => { if (r.person === oldName) r.person = nn; });
   Object.keys(S.sbGroups || {}).forEach(k => { S.sbGroups[k] = S.sbGroups[k].map(x => (x === oldName ? nn : x)); });
   msg('staffMsg', 'تم تغيير الاسم إلى ' + nn, true);
@@ -854,6 +862,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset && t.dataset.pmcar) { togglePm(t.dataset.pmcar, t.checked); return; }
+  if (t.dataset && t.dataset.section !== undefined) { setSection(t.dataset.section, t.value); return; }
   if (t.dataset && t.dataset.field && t.dataset.car) { handleCarField(t); return; }
   if (t.dataset && t.dataset.noteToggle) { const box = $(t.dataset.noteToggle); if (box) box.style.display = t.checked ? '' : 'none'; return; }
   if (t.dataset && t.dataset.grp !== undefined) { setMember(+t.dataset.grp, +t.dataset.slot, t.value); return; }
