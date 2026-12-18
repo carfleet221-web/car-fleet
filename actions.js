@@ -124,16 +124,19 @@ function datesFromText(text) {
 let docCands = {};
 
 // A copy of the picture (part of it, enlarged, grey and sharper) for the text reader.
-function prepPicture(dataUrl, fromY, scale) {
+// box = [x, y, w, h] as fractions of the picture (default: from fromY down to the bottom).
+function prepPicture(dataUrl, fromY, scale, box) {
   return new Promise((res, rej) => {
     const img = new Image();
     img.onload = () => {
-      const sy = Math.round(img.height * fromY), sh = img.height - sy;
+      const [bx, by, bw, bh] = box || [0, fromY, 1, 1 - fromY];
+      const sx = Math.round(img.width * bx), sy = Math.round(img.height * by);
+      const sw = Math.round(img.width * bw), sh = Math.round(img.height * bh);
       const c = document.createElement('canvas');
-      c.width = Math.round(img.width * scale); c.height = Math.round(sh * scale);
+      c.width = Math.round(sw * scale); c.height = Math.round(sh * scale);
       const g = c.getContext('2d');
       g.filter = 'grayscale(1) contrast(1.6)';
-      g.drawImage(img, 0, sy, img.width, sh, 0, 0, c.width, c.height);
+      g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
       res(c.toDataURL('image/png'));
     };
     img.onerror = () => rej(new Error('img'));
@@ -146,11 +149,16 @@ async function readDocExpiry(carId) {
   msg('docMsg', 'جارٍ قراءة الصورة...', true);
   try {
     await loadOcr();
-    // Read the whole picture and its lower part separately, then merge the dates found.
-    const parts = [await prepPicture(car.docPhoto, 0, 1.6), await prepPicture(car.docPhoto, 0.5, 2.6)];
-    let text = '';
-    for (const p of parts) text += '\n' + (await Tesseract.recognize(p, 'eng')).data.text;
-    const list = datesFromText(text);
+    // In the Oman licence the expiry ("إلى") is in the bottom-left corner: read that corner first.
+    const corner = await prepPicture(car.docPhoto, 0, 3, [0, 0.8, 0.55, 0.2]);
+    let list = datesFromText((await Tesseract.recognize(corner, 'eng')).data.text);
+    if (!list.length) {
+      // Otherwise read the whole picture and its lower part, then merge the dates found.
+      const parts = [await prepPicture(car.docPhoto, 0, 1.6), await prepPicture(car.docPhoto, 0.5, 2.6)];
+      let text = '';
+      for (const p of parts) text += '\n' + (await Tesseract.recognize(p, 'eng')).data.text;
+      list = datesFromText(text);
+    }
     if (!list.length) return msg('docMsg', 'لم أجد تاريخاً واضحاً في الصورة، اكتب تاريخ الانتهاء يدوياً', false);
     car.docExpiry = list[list.length - 1];
     if (list.length > 1) {
