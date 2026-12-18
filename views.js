@@ -359,11 +359,17 @@ function groupsCardHtml() {
   return `<div class="card"><h2>مجموعة كل سيارة Standby</h2><div class="tbl"><table><thead><tr><th>السيارة</th><th>الموظفون</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 
-// A person alone in his PM group has that PM car with him: name it next to his duty.
+// The car a person's duty is recorded with: the standby car he still holds (not handed over), else his solo PM car, else his group's standby car.
 function soloPmLabel(person) {
-  if (!soloRuleOn()) return '';
-  const car = S.cars.find(c => c.type === 'PM' && groupArrNow(c).length === 1 && shortName(groupArrNow(c)[0]) === shortName(person));
-  return car ? ' مع سيارته <b>' + esc(car.name) + '</b> (PM)' : '';
+  const who = shortName(person);
+  const held = S.logs.find(l => !l.retAt && shortName(String(l.person || '').split(/\s*[+&]\s*/)[0]) === who);
+  if (held) { const c = S.cars.find(x => x.id === held.carId); if (c) return ' مع سيارة ' + esc(c.name); }
+  if (soloRuleOn()) {
+    const solo = S.cars.find(c => c.type === 'PM' && groupArrNow(c).length === 1 && shortName(groupArrNow(c)[0]) === who);
+    if (solo) return ' مع سيارته <b>' + esc(solo.name) + '</b> (PM)';
+  }
+  const gc = S.cars.find(c => c.type !== 'PM' && ((S.sbGroups || {})[c.id] || []).some(n => shortName(n) === who));
+  return gc ? ' مع سيارة مجموعته ' + esc(gc.name) : '';
 }
 // Month board: each day of this month, with the person, status and car for every standby car.
 function monthBoardHtml() {
