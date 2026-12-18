@@ -384,9 +384,8 @@ function addRoster() {
 }
 
 function genGroups() {
-  const raw = $('namesInput').value;
-  S.namesText = raw;
-  const names = raw.split('\n').map(x => x.trim()).filter(Boolean);
+  // The saved staff list is the source; the text box can still show an older copy.
+  const names = S.namesText.split('\n').map(x => x.trim()).filter(Boolean);
   if (!names.length) { msg('staffMsg', 'اكتب أسماء الموظفين أولاً', false); return; }
   const mode = $('groupMode').value;
   const size = mode === 'single' ? 1 : 2;
