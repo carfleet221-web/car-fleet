@@ -787,8 +787,8 @@ function carBlock(car, mine) {
   // Fuel card of any company, as a picture on the car's card.
   // Company logos (sent by the user) are shown instead of the name badge where a logo file exists.
   const FUEL_LOGOS = { 'شل': 'logos/shell.webp', 'المها': 'logos/almaha.webp', 'نفط عمان': 'logos/omanoil.webp' };
-  const fuelBadge = car.fuelCo && FUEL_LOGOS[car.fuelCo] ? `<img src="${FUEL_LOGOS[car.fuelCo]}" alt="${esc(car.fuelCo)}" style="height:26px;vertical-align:middle">` : car.fuelCo ? `<span style="display:inline-block;padding:2px 10px;border-radius:999px;background:${FUEL_COLORS[car.fuelCo] || '#555'};color:#fff;font-weight:700;font-size:13px">${esc(car.fuelCo)}</span>` : '';
-  const fuelLine = (fuelBadge || car.fuelPhoto) ? `<div class="cc-line"><span class="muted">بطاقة التعبئة:</span> ${fuelBadge}${car.fuelPhoto ? `<img src="${esc(car.fuelPhoto)}" alt="" style="display:block;width:150px;max-width:100%;height:auto;border-radius:6px;margin-top:4px">` : ''}</div>` : '';
+  const fuelBadge = car.fuelCo && FUEL_LOGOS[car.fuelCo] ? `<img src="${FUEL_LOGOS[car.fuelCo]}" alt="${esc(car.fuelCo)}" style="height:44px;vertical-align:middle">` : car.fuelCo ? `<span style="display:inline-block;padding:2px 10px;border-radius:999px;background:${FUEL_COLORS[car.fuelCo] || '#555'};color:#fff;font-weight:700;font-size:13px">${esc(car.fuelCo)}</span>` : '';
+  const fuelLine = fuelBadge ? `<div class="cc-line"><span class="muted">بطاقة التعبئة:</span> ${fuelBadge}</div>` : '';
   const reading = docLine + fuelLine + (monthReadingDone(car)
     ? `<div class="cc-line muted">عداد هذا الشهر: <span class="num">${fmtNum(car.km)}</span> كم</div>`
     : '<div class="cc-line" style="color:#c62828;font-weight:bold">لم يُكتب عداد هذا الشهر</div>');
