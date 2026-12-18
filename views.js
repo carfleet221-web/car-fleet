@@ -163,9 +163,7 @@ function carCard(car) {
   const field = (label, key, val, type = 'number') =>
     `<label class="f"><span>${label}</span><input type="${type}" min="0" data-field="${key}" data-car="${id}" value="${esc(val)}"></label>`;
   return `<div class="card">
-    <div class="car-head">
-      <div><span class="car-name">${esc(car.name)}</span> <span class="muted">${car.type === 'PM' ? 'سيارة PM' : 'سيارة Standby'}</span></div>${pill}
-    </div>
+    <div class="car-head">${pill}</div>
     <div class="grid">
       <label class="f"><span>الاسم أو رقم اللوحة</span><input type="text" data-field="name" data-car="${id}" value="${esc(car.name)}"></label>
       <label class="f"><span>النوع</span><select data-field="type" data-car="${id}">
@@ -1012,7 +1010,7 @@ function renderSettings() {
       ? `<img src="${esc(c.photo)}" alt="" style="width:44px;height:30px;object-fit:cover;border-radius:5px;flex:none">`
       : `<img src="logos/omantel.png" alt="" style="width:44px;height:30px;object-fit:contain;background:#fff;border-radius:5px;flex:none">`;
     const head = `<button class="btn light" data-act="carInfo" data-car="${id}" style="width:100%;display:flex;align-items:center;gap:10px;justify-content:space-between;text-align:right">` +
-      thumb + `<span style="flex:1;font-size:15px"><b>${esc(c.name)}</b> <span class="muted">· ${esc(c.section || 'بدون قسم')}</span></span><span>${open ? '▲' : '▼'}</span></button>`;
+      thumb + (open ? '<span style="flex:1"></span>' : `<span style="flex:1;font-size:15px"><b>${esc(c.name)}</b> <span class="muted">· ${esc(c.section || 'بدون قسم')}</span></span>`) + `<span>${open ? '▲' : '▼'}</span></button>`;
     const field = (label, key, val, type = 'number') =>
       `<label class="f"><span>${label}</span><input type="${type}" min="0" data-field="${key}" data-car="${id}" value="${esc(val)}"></label>`;
     const body = open ? `<div class="grid" style="margin-top:10px">` +
