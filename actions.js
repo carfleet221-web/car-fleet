@@ -619,18 +619,15 @@ function receiveFrom(carId) {
 // Shows a car's picture large, with its number under it.
 function openPic(carId) {
   const car = carById(carId); if (!car) return;
-  // The car photo, then the ownership photo and the fuel card photo when they exist.
-  const pic = (src, label) => `<div style="margin-top:14px"><div style="font-size:16px;font-weight:bold;margin-bottom:6px;text-align:center">${label}</div><img src="${esc(src)}" alt="" style="display:block;max-width:100%;max-height:45vh;object-fit:contain;margin:0 auto;border-radius:8px"></div>`;
-  // Attach or replace a picture: from the phone's files or gallery, or from the camera.
   const id = esc(car.id);
-  const attach = (label, attrs) => `<label style="display:block;margin-top:8px;font-size:15px">${label}<input type="file" accept="image/*" ${attrs} style="display:block;width:100%;margin-top:6px;font-size:15px"></label>`;
-  const pickers = (title, plainAttr, camAttr) =>
-    `<div style="margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:10px 12px"><div style="font-size:16px;font-weight:bold">${title}</div>` +
-    attach('من الهاتف (المعرض أو الملفات)', plainAttr) + attach('من الكاميرا', camAttr + ' capture="environment"') + '</div>';
+  const pic = (src, label) => `<div style="margin-top:14px"><div style="font-size:16px;font-weight:bold;margin-bottom:6px;text-align:center">${label}</div><img src="${esc(src)}" alt="" style="display:block;max-width:100%;max-height:45vh;object-fit:contain;margin:0 auto;border-radius:8px"></div>`;
+  // Attach or replace a picture from one row of icons: phone or camera, for the car and for its ownership.
+  const icon = (ico, title, attrs) => `<label title="${title}" style="cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:78px;padding:8px 6px;border:1px solid var(--line);border-radius:10px;background:#fff"><span style="font-size:24px">${ico}</span><span style="font-size:13px">${title}</span><input type="file" accept="image/*" ${attrs} style="display:none"></label>`;
+  const bar = `<div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center">` +
+    icon('🖼️', 'سيارة: هاتف', `data-photo="${id}"`) + icon('📷', 'سيارة: كاميرا', `data-photo="${id}" capture="environment"`) +
+    icon('🖼️', 'ملكية: هاتف', `data-docfile="${id}" data-dk="docPhoto"`) + icon('📷', 'ملكية: كاميرا', `data-docfile="${id}" data-dk="docPhoto" capture="environment"`) + '</div>';
   $('picBody').innerHTML = (car.photo ? pic(car.photo, 'صورة السيارة') : '<div class="muted">لا توجد صورة لهذه السيارة</div>') +
-    `<div style="font-size:22px;font-weight:bold;margin-top:10px">${esc(car.name)}</div>` +
-    pickers('إرفاق صورة السيارة', `data-photo="${id}"`, `data-photo="${id}"`) +
-    pickers('إرفاق صورة الملكية', `data-docfile="${id}" data-dk="docPhoto"`, `data-docfile="${id}" data-dk="docPhoto"`);
+    `<div style="font-size:22px;font-weight:bold;margin-top:10px">${esc(car.name)}</div>` + bar;
   $('picView').style.display = 'flex';
 }
 
