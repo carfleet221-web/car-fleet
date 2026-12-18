@@ -619,9 +619,11 @@ function receiveFrom(carId) {
 // Shows a car's picture large, with its number under it.
 function openPic(carId) {
   const car = carById(carId); if (!car) return;
-  $('picBody').innerHTML = (car.photo
-    ? `<img src="${esc(car.photo)}" alt="" style="display:block;max-width:90vw;max-height:70vh;object-fit:contain;margin:0 auto">`
-    : '<div class="muted">لا توجد صورة لهذه السيارة</div>') +
+  // The car photo, then the ownership photo and the fuel card photo when they exist.
+  const pic = (src, label) => `<div style="margin-top:12px"><div class="muted" style="margin-bottom:4px">${label}</div><img src="${esc(src)}" alt="" style="display:block;max-width:90vw;max-height:45vh;object-fit:contain;margin:0 auto"></div>`;
+  $('picBody').innerHTML = (car.photo ? pic(car.photo, 'صورة السيارة') : '<div class="muted">لا توجد صورة لهذه السيارة</div>') +
+    (car.docPhoto ? pic(car.docPhoto, 'صورة الملكية') : '') +
+    (car.fuelPhoto ? pic(car.fuelPhoto, 'بطاقة التعبئة') : '') +
     `<div style="font-size:22px;font-weight:bold;margin-top:10px">${esc(car.name)}</div>`;
   $('picView').style.display = 'flex';
 }
