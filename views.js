@@ -660,7 +660,7 @@ function carPanel(car, open) {
     <div class="row" style="align-items:flex-end">
       <label class="f"><span>تاريخ الصيانة التي تمت</span><input type="date" id="bsvcDate-${id}" value="${todayISO()}"></label>
       <label class="f"><span>عداد الصيانة (كم) - إلزامي</span><input type="number" min="0" inputmode="numeric" id="bsvcKm-${id}" value="${esc(car.km)}"></label>
-      <label class="f"><span>مقدم التسجيل</span><input type="text" id="bsvcPerson-${id}" value="${esc(currentName())}"></label>
+      <label class="f"><span>مقدم التسجيل</span><input type="text" id="bsvcPerson-${id}" value="${esc(currentName())}" readonly style="background:#f3f5f8"></label>
       <div class="shrink"><button class="btn" data-act="svcBoard" data-car="${id}">سجّل صيانة تمت</button></div>
     </div>
     <div class="err" id="bkErr-${id}"></div>

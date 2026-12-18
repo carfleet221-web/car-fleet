@@ -98,7 +98,10 @@ function recordService(carId, pre = '') {
   const car = carById(carId); if (!car) return;
   const errId = pre ? 'bkErr-' + carId : 'fleetMsg';
   const d = $(pre + 'svcDate-' + carId).value, raw = $(pre + 'svcKm-' + carId).value, km = Number(normDigits(raw));
-  const person = $(pre + 'svcPerson-' + carId).value.trim();
+  // Only a signed-in staff member can record a service; the board records it under his own name.
+  const submitter = currentName();
+  if (!submitter || !staffNameList().includes(submitter)) return msg(errId, 'هذا الرقم الوظيفي ليس من موظفي القسم. سجّل برقمك الوظيفي أولاً', false);
+  const person = pre ? submitter : $('svcPerson-' + carId).value.trim();
   if (!parseISO(d)) { msg(errId, 'حدد تاريخ الصيانة', false); return; }
   if (raw === '' || !isFinite(km) || km < 0) { msg(errId, 'اكتب عداد الصيانة بالكيلومتر (إلزامي)', false); return; }
   if (!person) { msg(errId, 'اكتب اسم الشخص الذي قام بالصيانة', false); return; }
