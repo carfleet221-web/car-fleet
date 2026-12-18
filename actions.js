@@ -150,8 +150,12 @@ async function readDocExpiry(carId) {
   try {
     await loadOcr();
     // In the Oman licence the expiry ("إلى") is in the bottom-left corner: read that corner first.
+    // Digits and slashes only: this makes the date reading much more accurate.
     const corner = await prepPicture(car.docPhoto, 0, 3, [0, 0.8, 0.55, 0.2]);
-    let list = datesFromText((await Tesseract.recognize(corner, 'eng')).data.text);
+    const w = await Tesseract.createWorker('eng');
+    await w.setParameters({ tessedit_char_whitelist: '0123456789/' });
+    let list = datesFromText((await w.recognize(corner)).data.text);
+    await w.terminate();
     if (!list.length) {
       // Otherwise read the whole picture and its lower part, then merge the dates found.
       const parts = [await prepPicture(car.docPhoto, 0, 1.6), await prepPicture(car.docPhoto, 0.5, 2.6)];
