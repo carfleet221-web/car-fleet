@@ -218,3 +218,10 @@ body.viewer input, body.viewer select, body.viewer textarea { pointer-events: no
 @media (max-width:640px){
   .kmlog th:last-child,.kmlog td:last-child{display:none}
 }
+
+/* Staff table: compact on the phone, names wrap by words, the e-mail column is hidden on small screens */
+.stafftbl{font-size:13px}
+.stafftbl th,.stafftbl td{white-space:normal;overflow-wrap:normal;word-break:normal;padding:6px}
+@media (max-width:640px){
+  .stafftbl th:nth-child(5),.stafftbl td:nth-child(5){display:none}
+}

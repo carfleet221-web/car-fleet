@@ -502,7 +502,7 @@ function staffEditor(g) {
   const free = names.filter(n => where[n] === undefined && !ex.includes(n));
   if (free.length) h += `<div class="banner warn" style="margin-top:8px">بدون مجموعة: ${free.map(n => esc(n)).join('، ')}</div>`;
   const actCell = n => `<td><button class="btn light sm" data-act="toggleExempt" data-name="${esc(n)}">${ex.includes(n) ? 'إلغاء الإعفاء' : 'معفى من المهام'}</button> <button class="btn light sm" data-act="delPerson" data-name="${esc(n)}">حذف</button></td>`;
-  h += '<h2 style="margin-top:14px">الأشخاص والمجموعة المشارك فيها</h2><div class="tbl"><table><thead><tr><th>الاسم</th><th>المجموعة</th><th>القسم</th><th>الرقم الوظيفي</th><th>البريد الإلكتروني</th><th>الإجراءات</th></tr></thead><tbody>' +
+  h += '<h2 style="margin-top:14px">الأشخاص والمجموعة المشارك فيها</h2><div class="tbl"><table class="stafftbl"><thead><tr><th>الاسم</th><th>المجموعة</th><th>القسم</th><th>الرقم الوظيفي</th><th>البريد الإلكتروني</th><th>الإجراءات</th></tr></thead><tbody>' +
     names.map(n => {
       if (ex.includes(n)) return `<tr><td>${renameCell(n)}</td><td><span style="color:#b45309;font-weight:700">معفى من المهام</span></td>${secCell(n)}${empCell(n)}${mailCell(n)}${actCell(n)}</tr>`;
       if (where[n] === undefined) return `<tr><td>${renameCell(n)}</td><td class="muted">بدون مجموعة</td>${secCell(n)}${empCell(n)}${mailCell(n)}${actCell(n)}</tr>`;
