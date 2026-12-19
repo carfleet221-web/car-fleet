@@ -652,6 +652,7 @@ function togglePick(kind, id, on) {
     msg('adminMsg', on ? 'أُضيف مسؤول' : 'أُزيل مسؤول', true);
   } else {
     if (admins.includes(id)) return renderAll();  // admins are authorized already
+    if (!on && !isAdmin()) { msg('authMsg', 'المصرح لهم يضيفون فقط، والإزالة للمسؤول', false); return renderAll(); }
     const list = (S.authorized || []).slice();
     S.authorized = on ? [...new Set([...list, id])] : list.filter(x => x !== id);
     msg('authMsg', on ? 'أُضيف مصرح له' : 'أُزيل مصرح له', true);

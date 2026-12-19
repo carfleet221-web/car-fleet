@@ -42,7 +42,8 @@ function renderPickers() {
   const a = $('adminPick');
   if (a) a.innerHTML = pickerHtml('admin', admins, [currentEmp()].filter(Boolean));
   const u = $('authPick');
-  if (u) u.innerHTML = pickerHtml('auth', [...(S.authorized || []), ...admins], admins);
+  // Authorized people (not admins) may only add people to this list: the names already on it are locked for them.
+  if (u) u.innerHTML = pickerHtml('auth', [...(S.authorized || []), ...admins], isAdmin() ? admins : [...admins, ...(S.authorized || [])]);
 }
 
 function renderShells() {
@@ -633,6 +634,7 @@ function applyRoles() {
   document.body.classList.toggle('viewer', isViewer(currentEmp()));
   document.querySelectorAll('.tab').forEach(b => { const t = b.dataset.tab; b.style.display = (t === 'board' || auth) ? '' : 'none'; });
   document.querySelectorAll('[data-admin]').forEach(el => { el.style.display = admin ? '' : 'none'; });
+  document.querySelectorAll('[data-auth]').forEach(el => { el.style.display = auth ? '' : 'none'; });
   const cur = document.querySelector('.tab[aria-selected="true"]');
   if (!auth && (!cur || cur.dataset.tab !== 'board')) showTab('board');
 }
