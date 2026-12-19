@@ -1184,7 +1184,12 @@ document.addEventListener('change', e => {
   if (t.dataset && t.dataset.mail !== undefined) { setMail(t.dataset.mail, t.value); return; }
   if (t.dataset && t.dataset.pick !== undefined) { togglePick(t.dataset.pick, t.dataset.pid, t.checked); return; }
   switch (t.id) {
-    case 'namesInput': S.namesText = t.value; commit(); break;
+    case 'namesInput': {
+      // A pasted table (with e-mails or tabs) is read as the staff table; plain names are kept one per line.
+      const v = t.value;
+      if (/@|\t/.test(v)) { importStaffRows(v.split('\n').map(l => l.split(/\t|\s{2,}/))); break; }
+      S.namesText = v; commit(); break;
+    }
     case 'groupsInput': {
       const err = checkGroups(t.value);
       if (err) { msg('staffMsg', err, false); t.value = S.groupsText; break; }
