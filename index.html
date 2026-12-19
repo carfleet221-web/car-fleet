@@ -34,9 +34,15 @@
 <div id="gate" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);align-items:center;justify-content:center;z-index:50;padding:16px">
   <div class="card" style="max-width:340px;width:100%">
     <img src="logo.png" alt="عمانتل" style="display:block;margin:0 auto 10px;height:120px;width:auto">
-    <h2>أدخل رقمك الوظيفي</h2>
+    <h2>تسجيل الدخول</h2>
     <p class="muted" style="margin:0 0 10px">يُحفظ الرقم على هذا الجهاز، وتُسجَّل باسمك كل عمليات الاستلام والتسليم والملاحظات وسجلات الصيانة التي تكتبها.</p>
-    <label class="f"><span>الرقم الوظيفي</span><input id="empInput" inputmode="numeric"></label>
+    <label class="f"><span>اسم الدخول (Autin ID)</span><input id="autinInput" autocomplete="username"></label>
+    <label class="f"><span>كلمة المرور</span><input id="pwInput" type="password" autocomplete="current-password"></label>
+    <div id="pwNewBox" style="display:none;margin-top:8px">
+      <label class="f"><span>كلمة مرور جديدة (6 أحرف على الأقل)</span><input id="newPw" type="password" autocomplete="new-password"></label>
+      <label class="f"><span>أعد كتابة كلمة المرور</span><input id="newPw2" type="password" autocomplete="new-password"></label>
+      <div class="row" style="margin-top:8px"><div class="shrink"><button class="btn" data-act="pwSet">حفظ كلمة المرور والدخول</button></div></div>
+    </div>
     <div class="row" style="margin-top:10px"><div class="shrink"><button class="btn" data-act="login">دخول</button></div></div>
     <div class="err" id="gateMsg"></div>
   </div>
@@ -70,6 +76,13 @@
     <div id="pmOut" data-live></div>
     <h2 class="sec-title" style="margin-top:18px">بيانات كل سيارة</h2>
     <div class="card"><div id="carsCfgOut" data-live></div></div>
+    <div class="card">
+      <h2>تغيير كلمة المرور</h2>
+      <label class="f"><span>كلمة المرور الجديدة</span><input id="selfPw" type="password" autocomplete="new-password"></label>
+      <label class="f"><span>أعد كتابتها</span><input id="selfPw2" type="password" autocomplete="new-password"></label>
+      <div class="row" style="margin-top:8px"><div class="shrink"><button class="btn light" data-act="pwSelf">تغيير كلمة المرور</button></div></div>
+      <div class="err" id="selfPwMsg"></div>
+    </div>
     <h2 class="sec-title">الأسطول والصيانة <span id="alertBadge"></span></h2>
     <div class="card"><h2>تصدير Excel</h2><div class="sub">كل قاعدة بيانات تُصدَّر في ملف Excel منفصل، أو كلها في ملف واحد بأوراق منفصلة.</div><div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><button class="btn light sm" data-act="xlsx" data-id="cars">الأسطول</button> <button class="btn light sm" data-act="xlsx" data-id="svc">سجل الخدمة</button> <button class="btn light sm" data-act="xlsx" data-id="logs">سجل الاستلام</button> <button class="btn light sm" data-act="xlsx" data-id="notes">الملاحظات</button> <button class="btn light sm" data-act="xlsx" data-id="kmLog">سجل العداد</button> <button class="btn light sm" data-act="xlsx" data-id="roster">جدول Standby</button> <button class="btn light sm" data-act="xlsx" data-id="sbGroups">فرق Standby</button> <button class="btn light sm" data-act="xlsx" data-id="pmGroups">مجموعات PM</button> <button class="btn sm" data-act="xlsxAll">تصدير كل القواعد في ملف واحد</button></div><div id="xlsxMsg"></div></div>
     <div class="card">

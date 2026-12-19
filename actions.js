@@ -740,11 +740,66 @@ function saveMonthReadings() {
   commit();
 }
 
-// Staff number entry: matched against the staff list, then remembered on this device.
-function login() {
-  const id = normDigits($('empInput').value).trim();
-  if (!id) return msg('gateMsg', 'اكتب رقمك الوظيفي', false);
-  if (!nameOfEmp(id)) return msg('gateMsg', 'الرقم غير موجود في قائمة القسم، راجع المسؤول', false);
+// Sign-in: the login name (Autin ID) and a password. The first password is the staff number; the person must change it at his first sign-in.
+const AUTIN_KEY = 'fleet-autin';
+let pendingFirst = null;
+async function pwHash(autin, pw) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('fleet|' + String(autin).toLowerCase() + '|' + pw));
+  return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+const staffByAutin = a => {
+  const k = String(a || '').trim().toLowerCase();
+  const name = Object.keys(S.autinIds || {}).find(n => String((S.autinIds || {})[n] || '').toLowerCase() === k);
+  return name ? { name, no: (S.empIds || {})[name] || '' } : null;
+};
+async function login() {
+  const autin = $('autinInput').value.trim();
+  const pw = $('pwInput').value;
+  if (!autin || !pw) return msg('gateMsg', 'اكتب اسم الدخول وكلمة المرور', false);
+  const st = staffByAutin(autin);
+  if (!st || !st.no) return msg('gateMsg', 'اسم الدخول غير موجود في قائمة القسم، راجع المسؤول', false);
+  const stored = (S.pw || {})[st.no];
+  const ok = stored ? (await pwHash(autin, pw)) === stored : pw === String(st.no);
+  if (!ok) return msg('gateMsg', 'كلمة المرور غير صحيحة', false);
+  try { localStorage.setItem(AUTIN_KEY, autin); } catch (e) {}
+  $('pwInput').value = '';
+  if (!stored) {
+    pendingFirst = { no: st.no, autin };
+    $('pwNewBox').style.display = '';
+    return msg('gateMsg', 'هذه أول مرة، غيّر كلمة المرور الآن', false);
+  }
+  enterAs(st.no);
+}
+// Saves a new password after checking it; returns true when it was saved.
+async function savePw(autin, no, p1, p2, box) {
+  if (p1.length < 6) { msg(box, 'كلمة المرور 6 أحرف على الأقل', false); return false; }
+  if (p1 !== p2) { msg(box, 'كلمتا المرور غير متطابقتين', false); return false; }
+  if (p1 === String(no)) { msg(box, 'اختر كلمة مرور غير الرقم الوظيفي', false); return false; }
+  if (!S.pw) S.pw = {};
+  S.pw[no] = await pwHash(autin, p1);
+  return true;
+}
+async function firstPwSet() {
+  if (!pendingFirst) return msg('gateMsg', 'سجّل دخولك أولاً', false);
+  const ok = await savePw(pendingFirst.autin, pendingFirst.no, $('newPw').value, $('newPw2').value, 'gateMsg');
+  if (!ok) return;
+  $('newPw').value = ''; $('newPw2').value = '';
+  const no = pendingFirst.no; pendingFirst = null;
+  $('pwNewBox').style.display = 'none';
+  enterAs(no);
+}
+// Changes the signed-in person's own password from the settings tab.
+async function selfPwChange() {
+  const no = currentEmp(), autin = autinOf(currentName());
+  if (!no || !autin) return msg('selfPwMsg', 'سجّل دخولك أولاً', false);
+  const ok = await savePw(autin, no, $('selfPw').value, $('selfPw2').value, 'selfPwMsg');
+  if (!ok) return;
+  $('selfPw').value = ''; $('selfPw2').value = '';
+  msg('selfPwMsg', 'تم تغيير كلمة المرور', true);
+  commit();
+}
+// Remembers the device for the staff number after a correct sign-in, then saves the state.
+function enterAs(id) {
   if (!allowedHere(id)) return msg('gateMsg', 'هذا الحساب يُفتح من الهاتف فقط', false);
   const dev = deviceId(), list = myDevices(id);
   if (!list.includes(dev)) {
@@ -761,7 +816,7 @@ function login() {
     S.devices[id] = [...list, dev];
   }
   try { localStorage.setItem(EMP_KEY, id); } catch (e) {}
-  $('empInput').value = '';
+  $('pwInput').value = '';
   msg('gateMsg', '', true);
   commit();  // saves the device registration for everyone and redraws
 }
@@ -1086,6 +1141,8 @@ document.addEventListener('click', e => {
     case 'clearRoster': if (askTwice('حذف كل الأشخاص من المناوبة؟')) clearRoster(); break;
     case 'photoClear': clearPhoto(b.dataset.car); break;
     case 'login': login(); break;
+    case 'pwSet': firstPwSet(); break;
+    case 'pwSelf': selfPwChange(); break;
     case 'logout': logout(); break;
     case 'monthSave': saveMonthReadings(); break;
     case 'kmOpen': hoOpenCar = null; kmOpenCar = kmOpenCar === b.dataset.car ? null : b.dataset.car; renderBoard(); break;

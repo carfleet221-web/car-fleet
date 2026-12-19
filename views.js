@@ -599,6 +599,8 @@ function renderWho() {
   const name = currentName();
   $('whoami').innerHTML = name ? `مسجّل: ${esc(name)} <button class="btn light sm" data-act="logout">تغيير</button>` : '';
   $('gate').style.display = name ? 'none' : 'flex';
+  const ai = $('autinInput');
+  if (ai && !name && !ai.value) { try { ai.value = localStorage.getItem('fleet-autin') || ''; } catch (e) {} }
   if (name && !$('lPerson').value.trim()) $('lPerson').value = name;
 }
 
