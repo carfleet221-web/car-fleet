@@ -529,12 +529,16 @@ function staffEditor(g) {
     names.map(n => `<option value="${esc(n)}"${n === sel ? ' selected' : ''}>${esc(n)}</option>`).join('');
   const where = {};
   g.forEach((m, gi) => m.forEach(n => { where[n] = gi; }));
+  const frozen = groupsFrozen(), frz = frozen ? ' disabled' : '';
+  const lockBtn = frozen
+    ? '<button class="btn" data-act="toggleGroupsLock">فتح المجموعات والأسماء للتعديل</button> <span class="muted">مجمدة الآن</span>'
+    : '<button class="btn light" data-act="toggleGroupsLock">تجميد المجموعات والأسماء</button>';
   let h = '<h2 style="margin-top:14px">تعديل الأفراد داخل المجموعات</h2>' +
-    '<p class="muted" style="margin:0 0 8px">اختر فرداً في أي خانة لنقله إلى تلك المجموعة. الفرد يكون في مجموعة واحدة فقط، ولا تبقى المجموعة فارغة.</p><div class="row" style="margin-bottom:8px"><div class="shrink"><button class="btn light" data-act="addEmptyGroup">إضافة مجموعة فارغة</button></div></div>' +
+    '<p class="muted" style="margin:0 0 8px">اختر فرداً في أي خانة لنقله إلى تلك المجموعة. الفرد يكون في مجموعة واحدة فقط، ولا تبقى المجموعة فارغة.</p><div class="row" style="margin-bottom:8px"><div class="shrink"><button class="btn light" data-act="addEmptyGroup"${frz}>إضافة مجموعة فارغة</button> ${lockBtn}</div></div>' +
     '<div class="tbl"><table><thead><tr><th>المجموعة</th><th>الفرد الأول</th><th>الفرد الثاني</th></tr></thead><tbody>' +
-    g.map((m, gi) => `<tr><td>G${gi + 1}${m.length ? '' : ` <button class="btn light sm" data-act="dropEmptyGroup" data-gi="${gi}">إلغاء المجموعة الفارغة</button>`}</td>` +
-      `<td><select data-grp="${gi}" data-slot="0">${opts(m[0])}</select></td>` +
-      `<td><select data-grp="${gi}" data-slot="1">${opts(m[1])}</select></td></tr>`).join('') +
+    g.map((m, gi) => `<tr><td>G${gi + 1}${m.length ? '' : ` <button class="btn light sm" data-act="dropEmptyGroup" data-gi="${gi}"${frz}>إلغاء المجموعة الفارغة</button>`}</td>` +
+      `<td><select data-grp="${gi}" data-slot="0"${frz}>${opts(m[0])}</select></td>` +
+      `<td><select data-grp="${gi}" data-slot="1"${frz}>${opts(m[1])}</select></td></tr>`).join('') +
     '</tbody></table></div>';
   const ex = S.exempt || [];
   const free = names.filter(n => where[n] === undefined && !ex.includes(n));

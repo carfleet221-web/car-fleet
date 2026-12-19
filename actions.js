@@ -384,6 +384,7 @@ function addRoster() {
 }
 
 function genGroups() {
+  if (blockIfFrozen()) return;
   // The saved staff list is the source; the text box can still show an older copy.
   const names = S.namesText.split('\n').map(x => x.trim()).filter(Boolean);
   if (!names.length) { msg('staffMsg', 'اكتب أسماء الموظفين أولاً', false); return; }
@@ -401,12 +402,27 @@ function genGroups() {
 // Moves a person into a group slot (0 = first member, 1 = second). A person is in one group only,
 // and no group may be left empty.
 // People who are exempt from duties stay on the staff list but belong to no group.
+// Frozen: nobody can change the names or the groups until an admin unfreezes them.
+const groupsFrozen = () => !!(S.settings && S.settings.groupsLocked);
+function toggleGroupsLock() {
+  if (!isAdmin()) return;
+  S.settings.groupsLocked = !groupsFrozen();
+  msg('staffMsg', groupsFrozen() ? 'تم تجميد المجموعات والأسماء' : 'فُتحت المجموعات والأسماء للتعديل', true);
+  commit();
+}
+function blockIfFrozen() {
+  if (!groupsFrozen()) return false;
+  msg('staffMsg', 'المجموعات والأسماء مجمدة. افتحها أولاً بزر "فتح المجموعات والأسماء للتعديل"', false);
+  renderAll();
+  return true;
+}
 function setGroupsFrom(groups) {
   const named = groups.filter(g => g.length);
   S.groupsText = named.map(g => g.join(' + ')).join('\n');
   S.emptyGroups = groups.length - named.length;
 }
 function toggleExempt(name) {
+  if (blockIfFrozen()) return;
   const ex = (S.exempt || []).slice();
   if (ex.includes(name)) {
     S.exempt = ex.filter(x => x !== name);
@@ -426,6 +442,7 @@ function setSection(name, v) {
   commit();
 }
 function delPerson(name) {
+  if (blockIfFrozen()) return;
   if (!askTwice('حذف ' + name + ' من قائمة الموظفين؟')) return;
   S.namesText = S.namesText.split('\n').map(x => x.trim()).filter(x => x && x !== name).join('\n');
   setGroupsFrom(groupsList().map(g => g.filter(n => n !== name)));
@@ -435,6 +452,7 @@ function delPerson(name) {
   commit();
 }
 function addPerson() {
+  if (blockIfFrozen()) return;
   const name = $('newPersonName').value.trim(), no = $('newPersonNo').value.trim();
   if (!name) return msg('staffMsg', 'اكتب اسم الموظف', false);
   const list = S.namesText.split('\n').map(x => x.trim()).filter(Boolean);
@@ -450,6 +468,7 @@ function addPerson() {
 
 // Cancels an empty group (one with no people in it), so the number of groups matches the cars.
 function dropEmptyGroup(gi) {
+  if (blockIfFrozen()) return;
   const groups = groupsList();
   if (!groups[gi] || groups[gi].length) return msg('staffMsg', 'لا يمكن إلغاء مجموعة فيها أفراد. انقل أفرادها أولاً', false);
   groups.splice(gi, 1);
@@ -459,6 +478,7 @@ function dropEmptyGroup(gi) {
 }
 
 function setMember(gi, slot, name) {
+  if (blockIfFrozen()) return;
   if (name && (S.exempt || []).includes(name)) return msg('staffMsg', name + ' معفى من المهام ولا يُضاف إلى مجموعة', false);
   const groups = groupsList().map(g => g.slice());
   const cur = groups[gi] || [];
@@ -841,6 +861,7 @@ function logout() {
 // Renames a person wherever the current lists use the name: the staff list, the groups, the staff number and the standby roster.
 // Past records keep the name as it was written when they were made.
 function renamePerson(oldName, raw) {
+  if (blockIfFrozen()) return;
   const nn = raw.trim();
   if (!nn || nn === oldName) { renderAll(); return; }
   const taken = S.namesText.split('\n').map(x => x.trim()).includes(nn) || groupsList().some(g => g.includes(nn));
@@ -860,6 +881,7 @@ function renamePerson(oldName, raw) {
 // Replaces the whole staff list from a file (Excel or CSV). Each row: number, name, email (any order).
 // Groups are cleared, so they are generated again from the new names.
 function importStaffRows(rows) {
+  if (blockIfFrozen()) return;
   const ids = {}, mails = {}, names = [];
   const skipped = [];
   rows.forEach(cells => {
@@ -898,6 +920,7 @@ function handleStaffFile(input) {
 
 // Saves a staff number against a name; each number belongs to one person only.
 function setEmp(name, raw) {
+  if (blockIfFrozen()) return;
   const id = normDigits(raw).trim();
   const other = id && Object.keys(S.empIds).find(n => n !== name && S.empIds[n] === id);
   if (other) { msg('staffMsg', 'الرقم ' + id + ' مستخدم لـ ' + other, false); renderAll(); return; }
@@ -908,12 +931,14 @@ function setEmp(name, raw) {
 // Saves the email against a name; empty clears it. The address must look like name@domain.
 // Saves a person's login name (Autin ID); an empty box removes it.
 function setAutin(name, raw) {
+  if (blockIfFrozen()) return;
   const v = raw.trim();
   if (!S.autinIds) S.autinIds = {};
   if (v) S.autinIds[name] = v; else delete S.autinIds[name];
   commit();
 }
 function setMail(name, raw) {
+  if (blockIfFrozen()) return;
   const mail = String(raw || '').trim();
   if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { msg('staffMsg', 'البريد الإلكتروني غير صحيح', false); renderAll(); return; }
   if (!S.empMail) S.empMail = {};
@@ -1152,6 +1177,7 @@ document.addEventListener('click', e => {
     case 'login': login(); break;
     case 'pwSet': firstPwSet(); break;
     case 'addEmptyGroup': setGroupsFrom(groupsList().concat([[]])); commit(); break;
+    case 'toggleGroupsLock': toggleGroupsLock(); break;
     case 'pwSelf': selfPwChange(); break;
     case 'logout': logout(); break;
     case 'monthSave': saveMonthReadings(); break;
