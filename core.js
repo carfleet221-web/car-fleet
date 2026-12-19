@@ -67,7 +67,7 @@ function normalize(d) {
   if (!d || typeof d !== 'object') return b;
   b.settings = Object.assign(b.settings, d.settings || {});
   // Only real names, each once: e-mail addresses, staff numbers and login IDs (like Name.Surname) are removed from the list.
-  const isStaffName = x => !!x && !/@/.test(x) && !/^\d+$/.test(x) && !/^[A-Za-z]+\.[A-Za-z.]+$/.test(x);
+  const isStaffName = x => !!x && !/@/.test(x) && !/^\d+$/.test(x) && !/^[A-Za-z]+\.[A-Za-z.]+$/.test(x) && !/Employee|Autin|Email/i.test(x);
   b.namesText = typeof d.namesText === 'string' ? [...new Set(d.namesText.split('\n').map(x => x.trim()).filter(isStaffName))].join('\n') : '';
   // Group lines keep only real names (numbers, e-mails and login IDs are stripped), each person in one group only.
   const cleanMember = s => s.replace(/\S+@\S+/g, ' ').replace(/\b\d{4,6}\b/g, ' ').replace(/\b[A-Za-z]+\.[A-Za-z.]+\b/g, ' ').replace(/\s+/g, ' ').trim();
