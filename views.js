@@ -781,7 +781,9 @@ function holderOfSb(car) {
   const row = (S.roster || []).find(r => r.date === todayISO() && shortName(r.person) === shortName(name) && (!r.carId || r.carId === car.id));
   return { person: name, kind: row ? row.kind || 'standby' : null };
 }
-const holderText = h => h ? pn(h.person, shortName(h.person)) + (h.kind ? ' (' + rosterKind({ kind: h.kind }) + ')' : '') : 'فارغة';
+// Duty lines show the login name (Autin ID) when it is known, else the first name.
+const dutyName = n => autinOf(n) || shortName(n);
+const holderText = h => h ? pn(h.person, dutyName(h.person)) + (h.kind ? ' (' + rosterKind({ kind: h.kind }) + ')' : '') : 'فارغة';
 
 function dutyFor(car, date) {
   const grp = (S.sbGroups || {})[car.id] || [];
@@ -862,7 +864,7 @@ function carBlock(car, mine) {
     const g = soloRuleOn() ? groupArrNow(car) : [];
     if (g.length === 1) {
       const row = (S.roster || []).find(r => r.date === todayISO() && shortName(r.person) === shortName(g[0]));
-      dutyLine = `<div class="duty-line">المناوب اليوم: <b>${pn(g[0], shortName(g[0]))} (${rosterKind(row || { kind: 'standby' })})</b></div>`;
+      dutyLine = `<div class="duty-line">المناوب اليوم: <b>${pn(g[0], dutyName(g[0]))} (${rosterKind(row || { kind: 'standby' })})</b></div>`;
     }
   }
   const dis = 'disabled style="opacity:.45"';
