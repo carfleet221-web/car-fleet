@@ -1253,6 +1253,13 @@ document.addEventListener('input', e => {
   S = local || normalize(null);
   $('sbDate').value = todayISO();
   $('lRecvAt').value = nowLocal();
+  // Opened from a reminder: #km-<carId> opens that car's kilometre box, #recv-<carId> opens its card for receiving.
+  const hm = location.hash.match(/^#(km|recv)-(.+)$/);
+  if (hm) {
+    kmOpenCar = decodeURIComponent(hm[2]);
+    history.replaceState(null, '', location.pathname);
+    setTimeout(() => { const el = document.querySelector('[data-car="' + kmOpenCar.replace(/"/g, '') + '"]'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 400);
+  }
   if (!('Notification' in window)) $('notifBtn').style.display = 'none';
   else if (Notification.permission === 'granted') $('notifBtn').textContent = 'الإشعارات مفعلة';
   renderAll();

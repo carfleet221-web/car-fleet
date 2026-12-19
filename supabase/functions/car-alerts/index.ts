@@ -59,7 +59,7 @@ Deno.serve(async () => {
     holderSent += await notify([noOf(who)], {
       title: 'كتابة الكيلومتر',
       body: `اكتب عداد ${car.name} اليوم (${today}). لا يُقبل عداد أقل من آخر قراءة.`,
-      url: APP_URL
+      url: APP_URL + '#km-' + encodeURIComponent(car.id)
     }, subs);
   }
 
@@ -74,7 +74,7 @@ Deno.serve(async () => {
     groupSent += await notify(group.map(noOf).filter(Boolean), {
       title: 'استلام السيارة',
       body: `لم تُستلم ${car.name} بعد. استلمها واكتب عدادها، أو اطلب من حاملها تسليمها.`,
-      url: APP_URL
+      url: APP_URL + '#recv-' + encodeURIComponent(car.id)
     }, subs);
   }
 
