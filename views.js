@@ -869,6 +869,14 @@ function carBlock(car, mine) {
       dutyLine = `<div class="duty-line">المناوب اليوم: <b>${pn(g[0], dutyName(g[0]))} (${rosterKind(row || { kind: 'standby' })})</b></div>`;
     }
   }
+  // A PM car of a group of two or more: show today's duty of its members (Standby or Packup) from the roster.
+  if (car.type === 'PM' && !dutyLine) {
+    const gm = groupArrNow(car);
+    const rows = (S.roster || []).filter(r => r.date === todayISO() && gm.some(n => shortName(n) === shortName(r.person)));
+    dutyLine = rows.length
+      ? `<div class="duty-line">المناوب اليوم: ${rows.map(r => pn(r.person, autinOf(r.person) || shortName(r.person)) + ' (' + rosterKind(r) + ')').join('، ')}</div>`
+      : '<div class="duty-line muted">المناوب اليوم: لا يوجد في الجدول</div>';
+  }
   const dis = 'disabled style="opacity:.45"';
   const act = currentName()
     ? `<button class="btn light sm" data-act="kmOpen" data-car="${esc(car.id)}">${kmOpenCar === car.id ? 'إخفاء' : 'كتابة الكيلومتر'}</button>`
