@@ -405,12 +405,12 @@ function monthBoardHtml() {
     const date = ym + '-' + String(d).padStart(2, '0');
     const cells = cars.map(c => {
       const r = dutyFor(c, date);
-      return r && r.kind !== 'packup' ? `<td>${pn(r.person, shortName(r.person))} (${rosterKind(r)})</td>` : '<td class="muted">—</td>';
+      return r && r.kind !== 'packup' ? `<td>${pn(r.person, dutyName(r.person))} (${rosterKind(r)})</td>` : '<td class="muted">—</td>';
     }).join('');
     // Packup people of the day: every roster row marked P for this date.
     const packs = (S.roster || []).filter(r => r.date === date && r.kind === 'packup');
     const packCell = packs.length
-      ? `<td>${packs.map(r => pn(r.person, shortName(r.person)) + ' (' + rosterKind(r) + ')' + soloPmLabel(r.person)).join('، ')}</td>`
+      ? `<td>${packs.map(r => pn(r.person, dutyName(r.person)) + ' (' + rosterKind(r) + ')' + soloPmLabel(r.person)).join('، ')}</td>`
       : '<td class="muted">—</td>';
     body += `<tr class="${date === todayISO() ? 'cur' : ''}"><td>${d} / ${m}</td>${cells}${packCell}</tr>`;
   }
@@ -441,7 +441,7 @@ function renderSb() {
     html += '<div class="tbl sb-tbl"><table><thead><tr><th>التاريخ</th><th>الموظف</th><th>الحالة</th><th>السيارة</th><th></th></tr></thead><tbody>';
     rows.forEach(r => {
       const c = carById(r.carId);
-      html += `<tr class="${r.date === t ? 'cur' : ''}"><td>${esc(fmtDate(parseISO(r.date)))}</td><td class="wrap">${pn(r.person, shortName(r.person))}</td><td>${rosterKind(r)}</td><td>${esc(c ? c.name : 'غير محددة')}</td><td><button class="btn light sm" data-act="delRoster" data-id="${esc(r.id)}">حذف</button></td></tr>`;
+      html += `<tr class="${r.date === t ? 'cur' : ''}"><td>${esc(fmtDate(parseISO(r.date)))}</td><td class="wrap">${pn(r.person, dutyName(r.person))}</td><td>${rosterKind(r)}</td><td>${esc(c ? c.name : 'غير محددة')}</td><td><button class="btn light sm" data-act="delRoster" data-id="${esc(r.id)}">حذف</button></td></tr>`;
     });
     html += '</tbody></table></div>';
   }
@@ -813,7 +813,7 @@ function carBlock(car, mine) {
   const grpNames = groupArrNow(car).map(n => shortName(n));
   const packRows = (S.roster || []).filter(r => r.date === todayISO() && r.kind === 'packup' && grpNames.includes(shortName(r.person)));
   const packLine = packRows.length
-    ? `<div class="cc-line">${packRows.map(r => '<span style="color:#c2410c;font-weight:700">Packup</span>: ' + pn(r.person, shortName(r.person))).join('، ')}</div>`
+    ? `<div class="cc-line">${packRows.map(r => '<span style="color:#c2410c;font-weight:700">Packup</span>: ' + pn(r.person, dutyName(r.person))).join('، ')}</div>`
     : '';
   const photo = car.photo
     ? `<img src="${esc(car.photo)}" alt="">`
