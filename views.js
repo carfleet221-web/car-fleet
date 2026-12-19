@@ -767,7 +767,7 @@ const colorAt = i => PALETTE[((i % PALETTE.length) + PALETTE.length) % PALETTE.l
 
 // Short names for the board: first name only, so every group fits on one screen. Full names stay in settings.
 const shortName = n => String(n || '').trim().split(/\s+/)[0] || '';
-const shortGroup = g => g.map(shortName).join(' + ');
+const shortGroup = g => g.map(n => autinOf(n) || shortName(n)).join(' + ');
 
 // Who is on standby duty for a car on a day: a roster row for that car, or a row without a car for a person in its group.
 // The standby car stays with whoever received it until he hands it over.
