@@ -1151,6 +1151,7 @@ document.addEventListener('click', e => {
     case 'photoClear': clearPhoto(b.dataset.car); break;
     case 'login': login(); break;
     case 'pwSet': firstPwSet(); break;
+    case 'addEmptyGroup': setGroupsFrom(groupsList().concat([[]])); commit(); break;
     case 'pwSelf': selfPwChange(); break;
     case 'logout': logout(); break;
     case 'monthSave': saveMonthReadings(); break;

@@ -530,7 +530,7 @@ function staffEditor(g) {
   const where = {};
   g.forEach((m, gi) => m.forEach(n => { where[n] = gi; }));
   let h = '<h2 style="margin-top:14px">تعديل الأفراد داخل المجموعات</h2>' +
-    '<p class="muted" style="margin:0 0 8px">اختر فرداً في أي خانة لنقله إلى تلك المجموعة. الفرد يكون في مجموعة واحدة فقط، ولا تبقى المجموعة فارغة.</p>' +
+    '<p class="muted" style="margin:0 0 8px">اختر فرداً في أي خانة لنقله إلى تلك المجموعة. الفرد يكون في مجموعة واحدة فقط، ولا تبقى المجموعة فارغة.</p><div class="row" style="margin-bottom:8px"><div class="shrink"><button class="btn light" data-act="addEmptyGroup">إضافة مجموعة فارغة</button></div></div>' +
     '<div class="tbl"><table><thead><tr><th>المجموعة</th><th>الفرد الأول</th><th>الفرد الثاني</th></tr></thead><tbody>' +
     g.map((m, gi) => `<tr><td>G${gi + 1}${m.length ? '' : ` <button class="btn light sm" data-act="dropEmptyGroup" data-gi="${gi}">إلغاء المجموعة الفارغة</button>`}</td>` +
       `<td><select data-grp="${gi}" data-slot="0">${opts(m[0])}</select></td>` +
