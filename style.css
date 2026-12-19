@@ -225,3 +225,9 @@ body.viewer input, body.viewer select, body.viewer textarea { pointer-events: no
 @media (max-width:640px){
   .stafftbl th:nth-child(5),.stafftbl td:nth-child(5){display:none}
 }
+
+/* Excel import icon buttons in settings */
+.xlsx-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.xlsx-row .muted{flex:1 1 220px}
+.xlsx-btn{display:inline-flex;align-items:center;justify-content:center;width:42px;height:38px;padding:0;flex:none;cursor:pointer}
+.xlsx-btn svg{width:22px;height:22px}

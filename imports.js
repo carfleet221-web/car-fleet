@@ -52,9 +52,9 @@ function findCar(name) {
 }
 function finish(id, text, ok) { msg(id, text, ok); commit(); }
 
-function importCars() {
-  const rows = readTable($('carsPaste').value);
-  if (!rows.length) return msg('carsImportMsg', 'الصق الجدول أولاً', false);
+function importCars(text) {
+  const rows = readTable(text);
+  if (!rows.length) return msg('carsImportMsg', 'الملف فارغ أو لا يحتوي على سيارات', false);
   let added = 0, updated = 0, bad = 0;
   rows.forEach(r => {
     const name = (r[0] || '').trim();
@@ -76,13 +76,12 @@ function importCars() {
     const p = parseAny(r[4] || '');
     if (p) car.lastSvcDate = p.date;
   });
-  $('carsPaste').value = '';
   finish('carsImportMsg', `أُضيفت ${added} سيارة وحُدّثت ${updated}` + (bad ? `، وتجاهلت ${bad} سطراً بلا اسم` : ''), !bad);
 }
 
-function importSvc() {
-  const rows = readTable($('svcPaste').value);
-  if (!rows.length) return msg('svcImportMsg', 'الصق الجدول أولاً', false);
+function importSvc(text) {
+  const rows = readTable(text);
+  if (!rows.length) return msg('svcImportMsg', 'الملف فارغ أو لا يحتوي على سجل صيانة', false);
   let ok = 0, bad = 0;
   rows.forEach(r => {
     const car = findCar(r[0]), p = parseAny(r[1] || ''), km = numCell(r[2]);
@@ -92,7 +91,6 @@ function importSvc() {
     if (km > (+car.km || 0)) car.km = km;
     ok++;
   });
-  $('svcPaste').value = '';
   finish('svcImportMsg', `استُورد ${ok} سجل صيانة` + (bad ? `، وتعذّر قراءة ${bad} سطر (تحقق من اسم السيارة والتاريخ والعداد)` : ''), !bad);
 }
 
@@ -126,9 +124,9 @@ function importLogs() {
 }
 
 // Each row is one group: one or two names in the cells. Replaces the current groups.
-function importStaff() {
-  const rows = readTable($('staffPaste').value);
-  if (!rows.length) return msg('staffImportMsg', 'الصق الجدول أولاً', false);
+function importStaff(text) {
+  const rows = readTable(text);
+  if (!rows.length) return msg('staffImportMsg', 'الملف فارغ أو لا يحتوي على مجموعات', false);
   const groups = [], names = [];
   rows.forEach(r => {
     const members = r.map(x => x.trim()).filter(Boolean);
@@ -142,7 +140,6 @@ function importStaff() {
   S.emptyGroups = 0;
   S.namesText = names.join('\n');
   S.settings.mode = groups.some(g => g.length > 1) ? 'pair' : 'single';
-  $('staffPaste').value = '';
   finish('staffImportMsg', `استُورد ${groups.length} مجموعة و${names.length} موظفاً`, true);
 }
 
@@ -266,4 +263,31 @@ function importRosterRows() {
   if (bad) text += `، وتعذّر قراءة ${bad} سطر`;
   if (noCar) text += `، و${noCar} سطر بسيارة غير معروفة (حُفظ بدون سيارة)`;
   finish('sbImportMsg', text, !bad && !noCar);
+}
+
+// Excel or CSV file chosen from an import button: its first sheet is read as rows
+// and given to that section's importer, the same way pasted rows were.
+const FILE_IMPORTERS = {
+  cars:  t => importCars(t),
+  svc:   t => importSvc(t),
+  staff: t => importStaff(t)
+};
+function importFromFile(input) {
+  const file = input.files && input.files[0];
+  input.value = '';
+  const run = FILE_IMPORTERS[input.dataset.importFile];
+  const id = input.dataset.msg;
+  if (!file || !run) return;
+  const reader = new FileReader();
+  reader.onerror = () => msg(id, 'تعذّر قراءة الملف', false);
+  reader.onload = () => {
+    try {
+      if (/\.csv$/i.test(file.name)) return run(String(reader.result));
+      if (typeof XLSX === 'undefined') return msg(id, 'مكتبة Excel لم تُحمَّل، تأكد من الاتصال بالإنترنت ثم أعد المحاولة', false);
+      const wb = XLSX.read(new Uint8Array(reader.result), { type: 'array' });
+      const grid = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: true });
+      run(grid.map(r => r.join('\t')).join('\n'));
+    } catch (e) { msg(id, 'تعذّر قراءة الملف: ' + e.message, false); }
+  };
+  reader.readAsArrayBuffer(file);
 }

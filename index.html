@@ -84,11 +84,9 @@
     </div>
     <div class="card">
       <h2>استيراد السيارات وسجل الصيانة من Excel</h2>
-      <label class="f"><span>السيارات، الأعمدة بالترتيب: الاسم، النوع (PM أو Standby)، العداد الحالي، آخر صيانة عند (كم)، تاريخ آخر صيانة، فترة الصيانة كم، فترة الصيانة أيام، التنبيه كم، التنبيه أيام، متوسط مبدئي. السيارة بالاسم نفسه تُحدَّث، والاسم الجديد يُضاف سيارة.</span><textarea id="carsPaste" rows="5"></textarea></label>
-      <div class="row" style="margin-top:8px"><div class="shrink"><button class="btn" data-act="carsImport">استيراد السيارات</button></div></div>
+      <div class="xlsx-row"><span class="muted">السيارات، الأعمدة بالترتيب: الاسم، النوع (PM أو Standby)، العداد الحالي، آخر صيانة عند (كم)، تاريخ آخر صيانة، فترة الصيانة كم، فترة الصيانة أيام، التنبيه كم، التنبيه أيام، متوسط مبدئي. السيارة بالاسم نفسه تُحدَّث، والاسم الجديد يُضاف سيارة.</span><label class="btn light xlsx-btn" title="استيراد ملف Excel" aria-label="استيراد ملف Excel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 2v5h5M9 12l6 8M15 12l-6 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input type="file" accept=".xlsx,.xls,.csv" hidden data-import-file="cars" data-msg="carsImportMsg"></label></div>
       <div class="err" id="carsImportMsg"></div>
-      <label class="f" style="margin-top:14px"><span>سجل الصيانة، الأعمدة: اسم السيارة، التاريخ، العداد عند الصيانة</span><textarea id="svcPaste" rows="4"></textarea></label>
-      <div class="row" style="margin-top:8px"><div class="shrink"><button class="btn" data-act="svcImport">استيراد سجل الصيانة</button></div></div>
+      <div class="xlsx-row" style="margin-top:14px"><span class="muted">سجل الصيانة، الأعمدة: اسم السيارة، التاريخ، العداد عند الصيانة</span><label class="btn light xlsx-btn" title="استيراد ملف Excel" aria-label="استيراد ملف Excel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 2v5h5M9 12l6 8M15 12l-6 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input type="file" accept=".xlsx,.xls,.csv" hidden data-import-file="svc" data-msg="svcImportMsg"></label></div>
       <div class="err" id="svcImportMsg"></div>
     </div>
     <div id="fleetOut" data-live></div>
@@ -148,8 +146,7 @@
     </div>
     <div class="card">
       <h2>استيراد المجموعات من Excel</h2>
-      <label class="f"><span>كل صف مجموعة: الموظف الأول في عمود، والثاني في العمود التالي إن كانت المجموعة مزدوجة. يستبدل المجموعات والأسماء الحالية.</span><textarea id="staffPaste" rows="5"></textarea></label>
-      <div class="row" style="margin-top:8px"><div class="shrink"><button class="btn" data-act="staffImport">استيراد المجموعات</button></div></div>
+      <div class="xlsx-row"><span class="muted">كل صف مجموعة: الموظف الأول في عمود، والثاني في العمود التالي إن كانت المجموعة مزدوجة. يستبدل المجموعات والأسماء الحالية.</span><label class="btn light xlsx-btn" title="استيراد ملف Excel" aria-label="استيراد ملف Excel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 2v5h5M9 12l6 8M15 12l-6 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input type="file" accept=".xlsx,.xls,.csv" hidden data-import-file="staff" data-msg="staffImportMsg"></label></div>
       <div class="err" id="staffImportMsg"></div>
     </div>
   </div>
@@ -219,10 +216,10 @@
 <datalist id="personList"></datalist>
 <datalist id="sbPersonList"></datalist>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="core.js?v=20261218zz19"></script>
-<script src="views.js?v=20261218zz19"></script>
-<script src="actions.js?v=20261218zz19"></script>
-<script src="imports.js?v=20261218zz19"></script>
+<script src="core.js?v=20261219a"></script>
+<script src="views.js?v=20261219a"></script>
+<script src="actions.js?v=20261219a"></script>
+<script src="imports.js?v=20261219a"></script>
 <footer style="margin:24px 0 12px;padding:10px;text-align:center;font-size:13px;color:#6b7280;border-top:1px solid #e5e7eb">تصميم وتطوير: <b>Mahmood Said Fadhil Al Khusaibi</b> · الرقم الوظيفي 27232 · adamnet98221@gmail.com</footer>
 </body>
 </html>

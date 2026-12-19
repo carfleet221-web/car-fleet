@@ -836,37 +836,7 @@ function handleStaffFile(input) {
   reader.readAsArrayBuffer(file);
 }
 
-// Saves staff numbers and emails from pasted rows: number, name, email (tab-separated, as copied from Excel).
-function importStaffPaste() {
-  const raw = ($('staffPaste') || {}).value || '';
-  const rows = raw.split('\n').map(l => l.split('\t')).filter(c => c.some(x => x.trim()));
-  if (!rows.length) return msg('staffMsg', 'الصق الجدول أولاً', false);
-  importStaffRows(rows);
-  $('staffPaste').value = '';
-}
 
-// Old paste logic (kept for reference; the paste box uses importStaffRows now).
-function importStaffPasteOld() {
-  const raw = ($('staffPaste') || {}).value || '';
-  const rows = raw.split('\n').map(l => l.split('\t').map(x => x.trim())).filter(c => c.length >= 2 && c[0] && c[1]);
-  if (!rows.length) return msg('staffMsg', 'الصق الجدول أولاً (الرقم، الاسم، البريد)', false);
-  const ids = Object.assign({}, S.empIds || {}), mails = Object.assign({}, S.empMail || {});
-  const names = S.namesText.split('\n').map(x => x.trim()).filter(Boolean);
-  let saved = 0; const skipped = [];
-  rows.forEach(c => {
-    const no = normDigits(c[0]), name = c[1];
-    if (!/^\d+$/.test(no)) return skipped.push(c[0]);
-    const other = Object.keys(ids).find(k => k !== name && ids[k] === no);
-    if (other) return skipped.push(no + ' (' + other + ')');
-    if (!names.includes(name)) names.push(name);
-    ids[name] = no;
-    if (c[2] && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c[2])) mails[name] = c[2];
-    saved++;
-  });
-  S.namesText = names.join('\n'); S.empIds = ids; S.empMail = mails;
-  msg('staffMsg', 'حُفظ ' + saved + ' موظف' + (skipped.length ? '، ولم يُحفظ: ' + skipped.join('، ') : ''), !skipped.length);
-  commit();
-}
 
 // Saves a staff number against a name; each number belongs to one person only.
 function setEmp(name, raw) {
@@ -1099,9 +1069,6 @@ document.addEventListener('click', e => {
     case 'sbAdd': addRoster(); break;
     case 'sbImport': importRosterRows(); break;
     case 'sbImportExcel': importRosterExcel(); break;
-    case 'carsImport': importCars(); break;
-    case 'svcImport': importSvc(); break;
-    case 'staffImport': importStaff(); break;
     case 'logImport': importLogs(); break;
     case 'noteAdd': addNote(); break;
     case 'noteOpen': noteOpenCar = noteOpenCar === b.dataset.car ? null : b.dataset.car; renderBoard(); break;
@@ -1112,7 +1079,6 @@ document.addEventListener('click', e => {
     case 'toggleExempt': toggleExempt(b.dataset.name); break;
     case 'delPerson': delPerson(b.dataset.name); break;
     case 'addPerson': addPerson(); break;
-    case 'staffPaste': importStaffPaste(); break;
     case 'carInfo': carInfoOpen = carInfoOpen === b.dataset.car ? null : b.dataset.car; renderSettings(); break;
     case 'dropEmptyGroup': dropEmptyGroup(+b.dataset.gi); break;
     case 'toggleSoloRule': S.settings = Object.assign({}, S.settings || {}, { soloPm: !soloRuleOn() }); applySoloRoster(); commit(); break;
@@ -1148,6 +1114,7 @@ document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset && t.dataset.pmcar) { togglePm(t.dataset.pmcar, t.checked); return; }
   if (t.dataset && t.dataset.docfile) { handleDocFile(t); return; }
+  if (t.dataset && t.dataset.importFile) { importFromFile(t); return; }
   if (t.dataset && t.dataset.staffFile) { handleStaffFile(t); return; }
   if (t.dataset && t.dataset.section !== undefined) { setSection(t.dataset.section, t.value); return; }
   if (t.dataset && t.dataset.field && t.dataset.car) { handleCarField(t); return; }

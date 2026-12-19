@@ -535,11 +535,7 @@ function staffEditor(g) {
     }).join('') + '</tbody></table></div>' +
     '<h2 style="margin-top:14px">استيراد قائمة الموظفين من ملف (يستبدل القائمة)</h2>' +
     '<p class="muted" style="margin:0 0 8px">ملف Excel أو CSV: في كل سطر الرقم الوظيفي والاسم والبريد (بأي ترتيب). بعد الاستيراد اضغط توليد المجموعات.</p>' +
-    '<input type="file" accept=".xlsx,.xls,.csv" data-staff-file="1" style="margin-bottom:12px">' +
-    '<h2 style="margin-top:14px">لصق قائمة الموظفين من الجدول (تستبدل القائمة)</h2>' +
-    '<p class="muted" style="margin:0 0 8px">الصق الجدول كما هو من Excel بأي ترتيب للأعمدة (الاسم، معرّف الدخول، الرقم الوظيفي، البريد). بعد الاستيراد اضغط توليد المجموعات.</p>' +
-    '<textarea id="staffPaste" rows="6" style="width:100%"></textarea>' +
-    '<div style="margin:6px 0 12px"><button class="btn" data-act="staffPaste">حفظ الأرقام من اللصق</button></div>' +
+    '<div class="xlsx-row" style="margin-bottom:12px"><span class="muted">ملف Excel أو CSV</span><label class="btn light xlsx-btn" title="استيراد ملف Excel" aria-label="استيراد ملف Excel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 2v5h5M9 12l6 8M15 12l-6 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input type="file" accept=".xlsx,.xls,.csv" hidden data-staff-file="1"></label></div>' +
     '<h2 style="margin-top:14px">إضافة موظف</h2><div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">' +
     '<label class="f"><span>الاسم</span><input id="newPersonName"></label>' +
     '<label class="f"><span>الرقم الوظيفي</span><input id="newPersonNo" inputmode="numeric"></label>' +
