@@ -767,6 +767,8 @@ const colorAt = i => PALETTE[((i % PALETTE.length) + PALETTE.length) % PALETTE.l
 
 // Short names for the board: first name only, so every group fits on one screen. Full names stay in settings.
 const shortName = n => String(n || '').trim().split(/\s+/)[0] || '';
+// Names of the standby vehicles by their section.
+const SB_ROLE = { TX: 'TX Standby vehicle', RAN: 'RAN Standby vehicle', POWER: 'Power Standby vehicle' };
 const shortGroup = g => g.map(n => autinOf(n) || shortName(n)).join(' + ');
 
 // Who is on standby duty for a car on a day: a roster row for that car, or a row without a car for a person in its group.
@@ -950,7 +952,7 @@ function renderBoard() {
   h += '</div>';
   if (sb.length) {
     h += '<h2 style="margin-top:14px">السيارات الاحتياطية (Standby)</h2><div class="gr-list">' +
-      sb.map((c, si) => { const sc = colorAt(si + 4); return `<div class="gr-row" style="border-right:6px solid ${sc}"><div class="gr-label" style="background:${sc}22;color:${sc}">احتياط ${si + 1}</div>${carBlock(c, mineIds.has(c.id))}</div>`; }).join('') + '</div>';
+      sb.map((c, si) => { const sc = colorAt(si + 4); return `<div class="gr-row" style="border-right:6px solid ${sc}"><div class="gr-label" style="background:${sc}22;color:${sc}">${SB_ROLE[c.section] || 'احتياط ' + (si + 1)}</div>${carBlock(c, mineIds.has(c.id))}</div>`; }).join('') + '</div>';
   }
   // Oil-field vehicles: their own section on the month board (they can be lent to any section).
   const oil = sortedCars().filter(c => c.section === 'المناطق النفطية');
