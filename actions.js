@@ -441,6 +441,8 @@ function addPerson() {
   if (list.includes(name)) return msg('staffMsg', 'الموظف موجود مسبقاً', false);
   S.namesText = list.concat([name]).join('\n');
   if (no) S.empIds = Object.assign({}, S.empIds || {}, { [name]: no });
+  const autin = $('newPersonAutin').value.trim();
+  if (autin) S.autinIds = Object.assign({}, S.autinIds || {}, { [name]: autin });
   setGroupsFrom(groupsList().concat([[name]]));  // a new person gets a group of his own
   msg('staffMsg', 'أُضيف ' + name + ' ومعه مجموعته الخاصة', true);
   commit();
@@ -904,6 +906,13 @@ function setEmp(name, raw) {
 }
 
 // Saves the email against a name; empty clears it. The address must look like name@domain.
+// Saves a person's login name (Autin ID); an empty box removes it.
+function setAutin(name, raw) {
+  const v = raw.trim();
+  if (!S.autinIds) S.autinIds = {};
+  if (v) S.autinIds[name] = v; else delete S.autinIds[name];
+  commit();
+}
 function setMail(name, raw) {
   const mail = String(raw || '').trim();
   if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { msg('staffMsg', 'البريد الإلكتروني غير صحيح', false); renderAll(); return; }
@@ -1182,6 +1191,7 @@ document.addEventListener('change', e => {
   if (t.dataset && t.dataset.rename !== undefined) { renamePerson(t.dataset.rename, t.value); return; }
   if (t.dataset && t.dataset.emp !== undefined) { setEmp(t.dataset.emp, t.value); return; }
   if (t.dataset && t.dataset.mail !== undefined) { setMail(t.dataset.mail, t.value); return; }
+  if (t.dataset && t.dataset.autin !== undefined) { setAutin(t.dataset.autin, t.value); return; }
   if (t.dataset && t.dataset.pick !== undefined) { togglePick(t.dataset.pick, t.dataset.pid, t.checked); return; }
   switch (t.id) {
     case 'namesInput': {
