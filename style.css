@@ -231,3 +231,7 @@ body.viewer input, body.viewer select, body.viewer textarea { pointer-events: no
 .xlsx-row .muted{flex:1 1 220px}
 .xlsx-btn{display:inline-flex;align-items:center;justify-content:center;width:42px;height:38px;padding:0;flex:none;cursor:pointer}
 .xlsx-btn svg{width:22px;height:22px}
+
+/* Folding car cards in the settings fleet list */
+details.fold > summary.car-head{cursor:pointer;list-style:none}
+details.fold > summary.car-head::-webkit-details-marker{display:none}

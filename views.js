@@ -162,8 +162,10 @@ function carCard(car) {
     : `${fmtDate(st.nextDate)} بعد <span class="num">${fmtNum(st.daysLeft)}</span> يوم (${st.reason === 'km' ? 'بسبب العداد' : 'بسبب المدة'})`;
   const field = (label, key, val, type = 'number') =>
     `<label class="f"><span>${label}</span><input type="${type}" min="0" data-field="${key}" data-car="${id}" value="${esc(val)}"></label>`;
+  // The card folds: the header (name and status) stays visible; the details open on click and keep their state across redraws.
   return `<div class="card">
-    <div class="car-head">${pill}</div>
+    <details class="fold" data-fid="${id}"${fleetOpen.has(car.id) ? ' open' : ''}>
+    <summary class="car-head">${pill} <b>${esc(car.name)}</b></summary>
     <div class="details">
       مكان الصيانة: ${esc(car.maintPlace || '—')} · رقم مركز الصيانة: ${esc(car.maintPhone || '—')}<br>
       الصيانة القادمة: ${due}<br>
@@ -175,8 +177,15 @@ function carCard(car) {
       <label class="f"><span>الشخص الذي قام بالصيانة</span><input type="text" id="svcPerson-${id}" value="${esc(currentName())}"></label>
       <div class="shrink"><button class="btn light" data-act="svc" data-car="${id}">سجّل صيانة تمت</button></div>
     </div>
+    </details>
   </div>`;
 }
+const fleetOpen = new Set();
+document.addEventListener('toggle', e => {
+  const d = e.target;
+  if (!d || !d.matches || !d.matches('details.fold')) return;
+  d.open ? fleetOpen.add(d.dataset.fid) : fleetOpen.delete(d.dataset.fid);
+}, true);
 
 function svcTable() {
   const rows = S.svc.slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 40);
