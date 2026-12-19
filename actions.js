@@ -1033,8 +1033,17 @@ function delNote(id) {
 // ---- shared storage ----
 function setSync(text) { $('sync').textContent = text; }
 
+// Number of names in a state object (used to stop an empty copy from erasing the shared list).
+function nameCount(st) { return String((st && st.namesText) || '').split('\n').filter(x => x.trim()).length; }
+let lastRemoteNames = -1;
+
 function saveDb() {
   if (!dbDoc) return;
+  // Safety: if this copy has no names but the shared list had names, do not overwrite it.
+  if (lastRemoteNames > 0 && nameCount(S) === 0) {
+    setSync('تم إيقاف الحفظ: قائمة الأسماء هنا فارغة والمشتركة فيها أسماء. أعد تحميل الصفحة');
+    return;
+  }
   const j = JSON.stringify(S);
   lastJson = j;
   Promise.resolve()
@@ -1112,6 +1121,7 @@ async function initDb() {
     const remote = unwrap(await dbDoc.get());
     if (remote && remote.cars) {
       S = normalize(remote);
+      lastRemoteNames = nameCount(S);
       lastJson = JSON.stringify(S);
       saveLocal();
       renderAll();
@@ -1124,6 +1134,7 @@ async function initDb() {
       const j = JSON.stringify(normalize(r));
       if (j === lastJson) return;
       S = normalize(r);
+      lastRemoteNames = nameCount(S);
       lastJson = j;
       saveLocal();
       requestRender();
