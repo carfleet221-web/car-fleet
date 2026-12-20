@@ -677,6 +677,15 @@ function receiveFrom(carId) {
 }
 
 // Shows a car's picture large, with its number under it.
+// Fuel card company and ownership expiry, typed right in the picture window.
+function picFieldsHtml(car) {
+  const id = esc(car.id);
+  const opts = FUEL_COS.map(x => `<option${car.fuelCo === x ? ' selected' : ''}>${esc(x)}</option>`).join('');
+  return `<div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center">` +
+    `<label class="f"><span>شركة بطاقة الوقود</span><select data-field="fuelCo" data-car="${id}"><option value="">— اختر —</option>${opts}</select></label>` +
+    `<label class="f"><span>تاريخ انتهاء الملكية</span><input type="date" data-field="docExpiry" data-car="${id}" value="${esc(car.docExpiry || '')}"></label>` +
+    `</div>`;
+}
 function openPic(carId) {
   const car = carById(carId); if (!car) return;
   const id = esc(car.id);
@@ -687,7 +696,7 @@ function openPic(carId) {
     icon('🖼️', 'سيارة: هاتف', `data-photo="${id}"`) + icon('📷', 'سيارة: كاميرا', `data-photo="${id}" capture="environment"`) +
     icon('🖼️', 'ملكية: هاتف', `data-docfile="${id}" data-dk="docPhoto"`) + icon('📷', 'ملكية: كاميرا', `data-docfile="${id}" data-dk="docPhoto" capture="environment"`) + '</div>';
   $('picBody').innerHTML = (car.photo ? pic(car.photo, 'صورة السيارة') : '<div class="muted">لا توجد صورة لهذه السيارة</div>') +
-    `<div style="font-size:22px;font-weight:bold;margin-top:10px">${esc(car.name)}</div>` + bar;
+    `<div style="font-size:22px;font-weight:bold;margin-top:10px">${esc(car.name)}</div>` + bar + picFieldsHtml(car);
   $('picView').style.display = 'flex';
 }
 
