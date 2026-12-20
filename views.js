@@ -900,7 +900,13 @@ function carBlock(car, mine) {
   let dutyLine = '';
   if (car.type !== 'PM') {
     const grp = (S.sbGroups || {})[car.id] || [];
-    dutyLine = `<div class="duty-line">المناوب اليوم: <b>${holderText(holderOfSb(car))}</b></div>` +
+    // Today's duty comes from the roster; the car is only with him once he has received it.
+    const hold = holderOfSb(car), plan = dutyFor(car, todayISO());
+    const notHere = !!plan && (!hold || shortName(hold.person) !== shortName(plan.person));
+    const dutyShown = notHere
+      ? `<b>${pn(plan.person, dutyName(plan.person))} (${rosterKind(plan)})</b> <span style="color:#b91c1c;font-weight:700">— السيارة ليست معه بعد</span>`
+      : `<b>${holderText(hold)}</b>`;
+    dutyLine = `<div class="duty-line">المناوب اليوم: ${dutyShown}</div>` +
       `<div class="cc-line muted">الفريق: ${grp.length} أفراد</div>`;
   }
   else {
