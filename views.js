@@ -904,7 +904,7 @@ function carBlock(car, mine) {
     const hold = holderOfSb(car), plan = dutyFor(car, todayISO());
     const notHere = !!plan && (!hold || shortName(hold.person) !== shortName(plan.person));
     const dutyShown = notHere
-      ? `<b>${pn(plan.person, dutyName(plan.person))} (${rosterKind(plan)})</b> <span style="color:#b91c1c;font-weight:700">— السيارة ليست معه بعد</span>`
+      ? `<b>${pn(plan.person, dutyName(plan.person))} (${rosterKind(plan)})</b> <span style="color:#b91c1c;font-weight:700">— السيارة الآن ${hold ? 'مع ' + pn(hold.person, dutyName(hold.person)) : 'غير مستلمة من أحد'}</span>`
       : `<b>${holderText(hold)}</b>`;
     dutyLine = `<div class="duty-line">المناوب اليوم: ${dutyShown}</div>` +
       `<div class="cc-line muted">الفريق: ${grp.length} أفراد</div>`;
