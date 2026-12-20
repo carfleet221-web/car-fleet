@@ -677,15 +677,32 @@ function receiveFrom(carId) {
 }
 
 // Shows a car's picture large, with its number under it.
-// Fuel card company and ownership expiry, typed right in the picture window.
+// Fuel card company and ownership expiry, typed right in the picture window. The date is typed as day, month, year.
 function picFieldsHtml(car) {
   const id = esc(car.id);
   const opts = FUEL_COS.map(x => `<option${car.fuelCo === x ? ' selected' : ''}>${esc(x)}</option>`).join('');
+  const dt = String(car.docExpiry || '').split('-');
+  const part = (k, ph, w, val) => `<input type="number" min="0" inputmode="numeric" id="dmy-${k}-${id}" data-dmy="${k}" data-car="${id}" placeholder="${ph}" value="${val}" style="width:${w}px;text-align:center">`;
   return `<div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center">` +
     `<label class="f"><span>شركة بطاقة الوقود</span><select data-field="fuelCo" data-car="${id}"><option value="">— اختر —</option>${opts}</select></label>` +
-    `<label class="f"><span>تاريخ انتهاء الملكية</span><input type="date" data-field="docExpiry" data-car="${id}" value="${esc(car.docExpiry || '')}"></label>` +
-    `</div>`;
+    `<div class="f"><span>تاريخ انتهاء الملكية (يوم / شهر / سنة)</span><div style="display:flex;gap:6px;direction:ltr">` +
+    part('d', 'يوم', 64, dt[2] ? +dt[2] : '') + part('m', 'شهر', 64, dt[1] ? +dt[1] : '') + part('y', 'سنة', 84, dt[0] || '') +
+    `</div></div></div>`;
 }
+
+// Saves the ownership expiry once the day, month and year are all typed.
+function handleDmy(t) {
+  const car = carById(t.dataset.car); if (!car) return;
+  const get = k => normDigits(($('dmy-' + k + '-' + car.id) || { value: '' }).value).trim();
+  const d = get('d'), m = get('m'), y = get('y');
+  if (!d && !m && !y) { car.docExpiry = ''; return commit(); }
+  if (!d || !m || !y) return;
+  const iso = `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  if (!parseISO(iso)) return msg('fleetMsg', 'التاريخ غير صحيح، اكتب يوماً وشهراً وسنة صحيحة', false);
+  car.docExpiry = iso;
+  commit();
+}
+
 function openPic(carId) {
   const car = carById(carId); if (!car) return;
   const id = esc(car.id);
@@ -1289,6 +1306,7 @@ document.addEventListener('change', e => {
   if (t.dataset && t.dataset.importFile) { importFromFile(t); return; }
   if (t.dataset && t.dataset.staffFile) { handleStaffFile(t); return; }
   if (t.dataset && t.dataset.section !== undefined) { setSection(t.dataset.section, t.value); return; }
+  if (t.dataset && t.dataset.dmy) { handleDmy(t); return; }
   if (t.dataset && t.dataset.field && t.dataset.car) { handleCarField(t); return; }
   if (t.dataset && t.dataset.noteToggle) { const box = $(t.dataset.noteToggle); if (box) box.style.display = t.checked ? '' : 'none'; return; }
   if (t.dataset && t.dataset.grp !== undefined) { setMember(+t.dataset.grp, +t.dataset.slot, t.value); return; }
