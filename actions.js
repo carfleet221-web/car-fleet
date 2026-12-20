@@ -785,6 +785,11 @@ async function login() {
   if (!ok) return msg('gateMsg', 'كلمة المرور غير صحيحة', false);
   try { localStorage.setItem(AUTIN_KEY, autin); } catch (e) {}
   $('pwInput').value = '';
+  if (stored && (S.pwMustChange || {})[st.no]) {
+    pendingFirst = { no: st.no, autin };
+    $('pwNewBox').style.display = '';
+    return msg('gateMsg', 'غيّر كلمة المرور التي أعطاك إياها المسؤول قبل المتابعة', false);
+  }
   if (!stored) {
     pendingFirst = { no: st.no, autin };
     $('pwNewBox').style.display = '';
@@ -799,6 +804,7 @@ async function savePw(autin, no, p1, p2, box) {
   if (p1 === String(no)) { msg(box, 'اختر كلمة مرور غير الرقم الوظيفي', false); return false; }
   if (!S.pw) S.pw = {};
   S.pw[no] = await pwHash(autin, p1);
+  if (S.pwMustChange) delete S.pwMustChange[no];
   return true;
 }
 async function firstPwSet() {
@@ -832,8 +838,10 @@ async function resetPwFor(name) {
   if (p1 === String(no)) return alert('اختر كلمة مرور غير الرقم الوظيفي');
   if (!S.pw) S.pw = {};
   S.pw[no] = await pwHash(autin, p1);
+  if (!S.pwMustChange) S.pwMustChange = {};
+  S.pwMustChange[no] = true;
   commit();
-  alert('تم تغيير كلمة مرور ' + name + '. أعطه الكلمة الجديدة، وسيدخل بها مع Autin ID.');
+  alert('تم تعيين كلمة مرور مؤقتة لـ ' + name + '. أعطه إياها، وسيُطلب منه تغييرها عند دخوله.');
 }
 // Remembers the device for the staff number after a correct sign-in, then saves the state.
 function enterAs(id) {
