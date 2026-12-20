@@ -645,6 +645,7 @@ let carInfoOpen = null;  // car whose data is open in settings  // car whose not
 let maintOpenCar = null;
 // The handover panel open on a car card (only one at a time).
 let hoOpenCar = null;
+let recvOpenCar = null;
 // True when the open receipt belongs to the signed-in person, alone or as part of their group.
 const holdsCar = open => {
   const me = currentName();
@@ -760,6 +761,20 @@ function maintPanel(car) {
   return `<div style="width:100%;border-top:1px solid var(--line);margin-top:8px;padding-top:10px;text-align:right">${maintBlockHtml(car)}</div>`;
 }
 
+// The receive panel: whoever takes a car types its odometer and confirms. A car handed back to the section has no holder, so anyone can take it.
+function recvPanel(car, open) {
+  const id = esc(car.id);
+  const note = open ? `<div>تستلم السيارة من <b>${esc(open.person)}</b></div>` : '<div>السيارة مسلَّمة للقسم، ويمكنك استلامها الآن</div>';
+  return `<div style="width:100%;border-top:1px solid var(--line);margin-top:8px;padding-top:10px;text-align:right">
+    ${note}
+    <div class="row" style="align-items:flex-end">
+      <label class="f"><span>عداد الاستلام الآن (كم)</span><input type="number" min="0" inputmode="numeric" id="bk-${id}" style="width:150px"></label>
+      <div class="shrink"><button class="btn" data-act="${open ? 'recvFrom' : 'recv'}" data-car="${id}">تأكيد الاستلام</button></div>
+    </div>
+    <div class="err" id="bkErr-${id}"></div>
+  </div>`;
+}
+
 function carPanel(car, open) {
   const id = esc(car.id);
   return `<div style="width:100%;border-top:1px solid var(--line);margin-top:8px;padding-top:10px;text-align:right">
@@ -780,7 +795,9 @@ function handoverPanel(car, open) {
     : '<div class="muted">لا يوجد أفراد في مجموعتك أو المجموعة التي سلّمتك السيارة.</div>';
   return `<div style="width:100%;border-top:1px solid var(--line);margin-top:8px;padding-top:10px;text-align:right">
     <div><b>تسليم السيارة</b></div>
+    <div class="row" style="align-items:flex-end;margin-top:6px"><label class="f"><span>عداد التسليم الآن (كم)</span><input type="number" min="0" inputmode="numeric" id="bk-${id}" style="width:150px"></label></div>
     <div style="margin-top:6px">${list}</div>
+    <div style="margin-top:8px"><button class="btn light" data-act="hoSection" data-car="${id}">تسليم للقسم (بدون اختيار موظف)</button></div>
     <div class="row" style="align-items:flex-end;margin-top:8px"><label class="f"><span>تسليم إلى موظف</span><select id="hoName-${id}"><option value="">— اختر الموظف —</option>${staffNameList().filter(n => n !== currentName()).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></label><div class="shrink"><button class="btn light" data-act="hoAny" data-car="${id}">تسليم</button></div></div>
     <div class="err" id="bkErr-${id}"></div>
   </div>`;
@@ -879,7 +896,7 @@ function carBlock(car, mine) {
   const iHold = !!open && holdsCar(open), pendingNow = iHold && !!open.pending;
   const canRecv = !!currentName() && !iHold && !toConfirm && (!open || car.type === 'PM');
   const canHo = !!currentName() && iHold && !pendingNow;
-  const kmForm = toConfirm ? handoverConfirmPanel(car, open) : (canHo && hoOpenCar === car.id ? handoverPanel(car, open) : (maintOpenCar === car.id ? maintPanel(car) : (kmOpenCar !== car.id ? '' : (mine ? carPanel(car, open) : kmOnlyPanel(car)))));
+  const kmForm = toConfirm ? handoverConfirmPanel(car, open) : (canHo && hoOpenCar === car.id ? handoverPanel(car, open) : (canRecv && recvOpenCar === car.id ? recvPanel(car, open) : (maintOpenCar === car.id ? maintPanel(car) : (kmOpenCar !== car.id ? '' : (mine ? carPanel(car, open) : kmOnlyPanel(car))))));
   let dutyLine = '';
   if (car.type !== 'PM') {
     const grp = (S.sbGroups || {})[car.id] || [];
@@ -906,7 +923,7 @@ function carBlock(car, mine) {
   const act = currentName()
     ? `<button class="btn light sm" data-act="kmOpen" data-car="${esc(car.id)}">${kmOpenCar === car.id ? 'إخفاء' : 'كتابة الكيلومتر'}</button>`
       + `<button class="btn light sm" data-act="maintOpen" data-car="${esc(car.id)}">${maintOpenCar === car.id ? 'إخفاء الصيانة' : 'صيانة أو إصلاح'}</button>`
-      + (canRecv ? `<button class="btn sm" data-act="${!open ? 'recv' : 'recvFrom'}" data-car="${esc(car.id)}">استلام</button>` : `<button class="btn sm" ${dis}>استلام</button>`)
+      + (canRecv ? `<button class="btn sm" data-act="recvOpen" data-car="${esc(car.id)}">استلام</button>` : `<button class="btn sm" ${dis}>استلام</button>`)
       + (pendingNow ? `<button class="btn light sm" data-act="hoCancel" data-car="${esc(car.id)}">إلغاء التسليم</button>`
         : canHo ? `<button class="btn sm" data-act="hoOpen" data-car="${esc(car.id)}">${hoOpenCar === car.id ? 'إخفاء التسليم' : 'تسليم'}</button>` : `<button class="btn sm" ${dis}>تسليم</button>`)
     : '';

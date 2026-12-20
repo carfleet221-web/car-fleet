@@ -520,7 +520,7 @@ function saveBoardKm(carId) {
   if (km < (+car.km || 0)) return msg('bkErr-' + carId, 'العداد أقل من آخر عداد مسجل (' + fmtNum(car.km) + ' كم)', false);
   if (km === (+car.km || 0)) return msg('bkErr-' + carId, 'هذا هو العداد المسجل نفسه', false);
   setKm(car, km, 'من اللوحة');
-  kmOpenCar = hoOpenCar = null;
+  kmOpenCar = hoOpenCar = recvOpenCar = null;
   commit();
 }
 
@@ -571,8 +571,26 @@ function handoverCar(carId, to) {
   if (k.km < (+open.recvKm || 0)) return msg('bkErr-' + carId, 'عداد التسليم أقل من عداد الاستلام (' + fmtNum(open.recvKm) + ' كم)', false);
   if (k.km > (+car.km || 0)) setKm(car, k.km, 'من اللوحة');
   open.pending = { to, km: k.km, at: nowLocal(), by: currentEmp() };
-  kmOpenCar = hoOpenCar = null;
+  kmOpenCar = hoOpenCar = recvOpenCar = null;
   boardNote = car.name + ' بانتظار تأكيد ' + to;
+  commit();
+}
+
+// The holder hands the car back to the section, with no named person: his receipt closes now and anyone of the section can take the car.
+function handoverToSection(carId) {
+  const car = carById(carId); if (!car) return;
+  const open = S.logs.find(l => l.carId === carId && !l.retAt);
+  if (!open || !holdsCar(open)) return msg('bkErr-' + carId, 'السيارة ليست مستلمة منك الآن', false);
+  if (open.pending) return msg('bkErr-' + carId, 'التسليم بانتظار تأكيد ' + open.pending.to, false);
+  const typed = $('bk-' + carId);
+  if (!typed || typed.value.trim() === '') return msg('bkErr-' + carId, 'اكتب عداد التسليم أولاً', false);
+  const k = panelKm(car);
+  if (k.err) return msg('bkErr-' + carId, k.err, false);
+  if (k.km < (+open.recvKm || 0)) return msg('bkErr-' + carId, 'عداد التسليم أقل من عداد الاستلام (' + fmtNum(open.recvKm) + ' كم)', false);
+  if (k.km > (+car.km || 0)) setKm(car, k.km, 'من اللوحة');
+  open.retAt = nowLocal(); open.retKm = k.km; open.retBy = currentEmp();
+  kmOpenCar = hoOpenCar = recvOpenCar = null;
+  boardNote = car.name + ' سُلّمت للقسم';
   commit();
 }
 
@@ -590,7 +608,7 @@ function confirmHandover(carId) {
   open.retAt = at; open.retKm = open.pending.km; open.retBy = open.pending.by; open.pending = null;
   S.logs.push({ id: uid(), carId, person: me, recvAt: at, recvKm: km, retAt: null, retKm: null, byEmp: currentEmp(), duty: dutyKindToday(me, carId) });
   if (km > (+car.km || 0)) setKm(car, km, 'استلام');
-  kmOpenCar = hoOpenCar = null;
+  kmOpenCar = hoOpenCar = recvOpenCar = null;
   boardNote = 'استلمت ' + car.name + ' من ' + open.person;
   commit();
 }
@@ -623,7 +641,7 @@ function receiveCar(carId) {
   const at = nowLocal();
   S.logs.push({ id: uid(), carId, person: me, recvAt: at, recvKm: km, retAt: null, retKm: null, byEmp: currentEmp(), duty: dutyKindToday(me, carId) });
   if (km > (+car.km || 0)) setKm(car, km, 'من اللوحة');
-  kmOpenCar = hoOpenCar = null;
+  kmOpenCar = hoOpenCar = recvOpenCar = null;
   boardNote = 'استلمت ' + car.name;
   commit();
 }
@@ -642,7 +660,7 @@ function receiveFrom(carId) {
   open.retAt = at; open.retKm = k.km; open.retBy = currentEmp();
   S.logs.push({ id: uid(), carId, person: me, recvAt: at, recvKm: k.km, retAt: null, retKm: null, byEmp: currentEmp(), duty: dutyKindToday(me, carId) });
   if (k.km > (+car.km || 0)) setKm(car, k.km, 'استلام');
-  kmOpenCar = hoOpenCar = null;
+  kmOpenCar = hoOpenCar = recvOpenCar = null;
   boardNote = 'استلمت ' + car.name + ' من ' + open.person;
   commit();
 }
@@ -1216,14 +1234,16 @@ document.addEventListener('click', e => {
     case 'pwSelf': selfPwChange(); break;
     case 'logout': logout(); break;
     case 'monthSave': saveMonthReadings(); break;
-    case 'kmOpen': hoOpenCar = null; kmOpenCar = kmOpenCar === b.dataset.car ? null : b.dataset.car; renderBoard(); break;
+    case 'kmOpen': hoOpenCar = recvOpenCar = null; kmOpenCar = kmOpenCar === b.dataset.car ? null : b.dataset.car; renderBoard(); break;
     case 'monthExport': exportMonthMaint(); break;
     case 'xlsx': exportBook([b.dataset.id], EXPORT_SETS[b.dataset.id] ? EXPORT_SETS[b.dataset.id].name : 'بيانات'); break;
     case 'xlsxAll': exportBook(Object.keys(EXPORT_SETS), 'قواعد-البيانات'); break;
-    case 'hoOpen': kmOpenCar = null; hoOpenCar = hoOpenCar === b.dataset.car ? null : b.dataset.car; renderBoard(); break;
+    case 'hoOpen': kmOpenCar = recvOpenCar = null; hoOpenCar = hoOpenCar === b.dataset.car ? null : b.dataset.car; renderBoard(); break;
     case 'kmSave': saveBoardKm(b.dataset.car); break;
     case 'maintSave': saveMaint(b.dataset.car); break;
     case 'hoTo': handoverCar(b.dataset.car, b.dataset.name); break;
+    case 'hoSection': handoverToSection(b.dataset.car); break;
+    case 'recvOpen': kmOpenCar = hoOpenCar = null; recvOpenCar = recvOpenCar === b.dataset.car ? null : b.dataset.car; renderBoard(); break;
     case 'hoConfirm': confirmHandover(b.dataset.car); break;
     case 'hoCancel': cancelHandover(b.dataset.car); break;
     case 'hoAny': { const el = $('hoName-' + b.dataset.car); handoverCar(b.dataset.car, el ? el.value.trim() : ''); break; }
