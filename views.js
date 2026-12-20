@@ -204,7 +204,9 @@ function svcTable() {
           `<td><button class="btn sm" data-act="svcSave" data-id="${esc(r.id)}">حفظ</button> <button class="btn light sm" data-act="svcEditCancel">إلغاء التعديل</button></td></tr>`;
       }
       return `<tr><td>${esc(fmtDate(parseISO(r.date)))}</td><td>${esc(c ? c.name : 'محذوفة')}</td><td><span class="num">${fmtNum(r.km)}</span> كم</td><td>${esc(r.person || '—')}</td><td>${esc(r.kind || 'صيانة')}</td><td class="wrap">${esc(r.reason || '—')}</td><td>${by}</td>` +
-        `<td><button class="btn light sm" data-act="svcEdit" data-id="${esc(r.id)}">تعديل</button> <button class="btn light sm" data-act="svcCancel" data-id="${esc(r.id)}">إلغاء</button></td></tr>`;
+        `<td>${r.recvAt
+          ? `<b style="color:#15803d">تم الاستلام</b> <span class="muted">${esc(r.recvAt)}</span>`
+          : `<button class="btn sm" data-act="svcReceive" data-id="${esc(r.id)}">تم الاستلام من الصيانة</button>`} <button class="btn light sm" data-act="svcEdit" data-id="${esc(r.id)}">تعديل</button> <button class="btn light sm" data-act="svcCancel" data-id="${esc(r.id)}">إلغاء</button></td></tr>`;
     }).join('') + '</tbody></table></div>';
 }
 

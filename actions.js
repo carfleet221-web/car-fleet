@@ -246,6 +246,17 @@ function svcSave(id) {
   commit();
 }
 
+// The car comes back from the workshop: the service row shows that it was received, with the date and the person.
+function svcReceived(id) {
+  const r = S.svc.find(x => x.id === id); if (!r) return;
+  const me = currentName();
+  if (!me) return msg('fleetMsg', 'سجّل دخولك أولاً', false);
+  if (r.recvAt) return;
+  r.recvAt = todayISO(); r.recvBy = me;
+  msg('fleetMsg', 'سُجل استلام السيارة من الصيانة', true);
+  commit();
+}
+
 // Cancels a recorded service by mistake. If it was the car's latest service, the car returns to its previous service data.
 function cancelService(id) {
   const r = S.svc.find(x => x.id === id); if (!r) return;
@@ -1204,6 +1215,7 @@ document.addEventListener('click', e => {
     case 'docClear': { const c = carById(b.dataset.car); if (c && askTwice('حذف هذه الصورة؟')) { c[b.dataset.dk] = ''; commit(); } break; }
     case 'svcEdit': svcEditId = b.dataset.id; renderAll(); break;
     case 'svcSave': svcSave(b.dataset.id); break;
+    case 'svcReceive': svcReceived(b.dataset.id); break;
     case 'svcEditCancel': svcEditId = null; renderAll(); break;
     case 'lAdd': addLog(); break;
     case 'ret': returnLog(b.dataset.id); break;
