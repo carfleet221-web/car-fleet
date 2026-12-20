@@ -1084,8 +1084,8 @@ function unwrap(snap) {
 
 // Shared storage on Supabase: one row (id 'main') holds the whole fleet state as JSON.
 // The page reads it on start, checks its update time every 10 seconds, and writes the whole row on each save.
-const SB_URL = 'https://qxbtrkopehiigfksxgup.supabase.co';
-const SB_KEY = 'sb_publishable_N4RV3KzHUqbnp6cPgkmrVw_532c0vMb';
+const SB_URL = 'https://gbeeniqvystsbkbuslmr.supabase.co';
+const SB_KEY = 'sb_publishable_CCDUE26ku6YT8ykNjMSiHg_b6h-5eD0';
 const SB_ROW = SB_URL + '/rest/v1/fleet_state?id=eq.main';
 
 // Gives the same small interface the page used before: doc().get(), doc().set(data) and doc().onSnapshot(callback).
