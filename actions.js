@@ -820,6 +820,21 @@ async function selfPwChange() {
   msg('selfPwMsg', 'تم تغيير كلمة المرور', true);
   commit();
 }
+// Admins and authorized people set a new password for a person in the list (for example when he forgot it).
+async function resetPwFor(name) {
+  if (!isAuthorized()) return alert('هذا الخيار للمسؤول والمصرح لهم فقط');
+  const no = (S.empIds || {})[name], autin = autinOf(name);
+  if (!no || !autin) return alert('أضف الرقم الوظيفي وAutin ID لهذا الشخص أولاً');
+  const p1 = prompt('كلمة المرور الجديدة لـ ' + name + ' (6 أحرف على الأقل):');
+  if (p1 === null) return;
+  const p2 = p1;
+  if (p1.length < 6) return alert('كلمة المرور 6 أحرف على الأقل');
+  if (p1 === String(no)) return alert('اختر كلمة مرور غير الرقم الوظيفي');
+  if (!S.pw) S.pw = {};
+  S.pw[no] = await pwHash(autin, p1);
+  commit();
+  alert('تم تغيير كلمة مرور ' + name + '. أعطه الكلمة الجديدة، وسيدخل بها مع Autin ID.');
+}
 // Remembers the device for the staff number after a correct sign-in, then saves the state.
 function enterAs(id) {
   if (!allowedHere(id)) return msg('gateMsg', 'هذا الحساب يُفتح من الهاتف فقط', false);
@@ -1179,6 +1194,7 @@ document.addEventListener('click', e => {
     case 'delRosterFile': if (askTwice('حذف هذا الملف وكل أيامه من المناوبة؟')) delRosterFile(b.dataset.key); break;
     case 'toggleExempt': toggleExempt(b.dataset.name); break;
     case 'delPerson': delPerson(b.dataset.name); break;
+    case 'resetPw': resetPwFor(b.dataset.name); break;
     case 'addPerson': addPerson(); break;
     case 'carInfo': carInfoOpen = carInfoOpen === b.dataset.car ? null : b.dataset.car; renderSettings(); break;
     case 'dropEmptyGroup': dropEmptyGroup(+b.dataset.gi); break;
