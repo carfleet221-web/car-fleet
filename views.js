@@ -414,7 +414,7 @@ function monthBoardHtml() {
       : '<td class="muted">—</td>';
     body += `<tr class="${date === todayISO() ? 'cur' : ''}"><td>${d} / ${m}</td>${cells}${packCell}</tr>`;
   }
-  return '<div class="card"><h2>جدول المناوبة لهذا الشهر</h2><div class="tbl"><table><thead><tr><th>اليوم</th>' +
+  return '<div class="card"><h2>جدول المناوبة لهذا الشهر</h2><div class="tbl"><table class="roster"><thead><tr><th>اليوم</th>' +
     cars.map(c => `<th>${esc(c.name)}</th>`).join('') + '<th>Packup</th></tr></thead><tbody>' + body + '</tbody></table></div></div>';
 }
 

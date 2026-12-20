@@ -235,3 +235,7 @@ body.viewer input, body.viewer select, body.viewer textarea { pointer-events: no
 /* Folding car cards in the settings fleet list */
 details.fold > summary.car-head{cursor:pointer;list-style:none}
 details.fold > summary.car-head::-webkit-details-marker{display:none}
+
+/* Duty table: keep cells readable on phones; the table scrolls sideways instead of squeezing */
+table.roster{width:max-content;min-width:100%}
+table.roster th,table.roster td{white-space:nowrap;min-width:120px;vertical-align:top}
