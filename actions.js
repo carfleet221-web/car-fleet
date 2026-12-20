@@ -1209,6 +1209,8 @@ async function initDb() {
 document.addEventListener('click', e => {
   const tab = e.target.closest('.tab');
   if (tab) { showTab(tab.dataset.tab); return; }
+  // The picture window closes only when its dark background is tapped, not when a control inside it is used.
+  if (e.target && e.target.id === 'picView') { $('picView').style.display = 'none'; return; }
   const b = e.target.closest('[data-act]');
   if (!b) return;
   if (isViewer(currentEmp()) && !['notifToggle', 'picOpen', 'kmOpen', 'closeMonthGate', 'noCarToday'].includes(b.dataset.act)) return;  // viewers only watch
