@@ -852,7 +852,7 @@ function carBlock(car, mine) {
   const holder = open
     ? `<div class="holder-line">المستلم: <b>${open.person.split(/\s*[+&]\s*/).map(x => pn(x, shortName(x))).join(' + ')}</b></div>`
     + (open.pending ? `<div class="cc-line" style="color:#b45309">بانتظار تأكيد ${esc(shortName(open.pending.to))}</div>` : '')
-    : '<div class="muted">غير مستلمة حالياً</div>';
+    : '<div class="holder-line" style="color:#b91c1c;font-weight:700">متاحة في المكتب، غير مستلمة حالياً</div>';
   // Today's Packup people from this car's group (roster names are matched by first name).
   const grpNames = groupArrNow(car).map(n => shortName(n));
   const packRows = (S.roster || []).filter(r => r.date === todayISO() && r.kind === 'packup' && grpNames.includes(shortName(r.person)));
