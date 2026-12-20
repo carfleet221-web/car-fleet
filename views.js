@@ -418,6 +418,30 @@ function monthBoardHtml() {
     cars.map(c => `<th>${esc(c.name)}</th>`).join('') + '<th>Packup</th></tr></thead><tbody>' + body + '</tbody></table></div></div>';
 }
 
+// Month list: the same duty as the month table, one line per day, easy to read on a phone.
+function monthListHtml() {
+  const cars = sbCars();
+  if (!cars.length) return '';
+  const ym = todayISO().slice(0, 7);
+  const [y, m] = ym.split('-').map(Number);
+  const days = new Date(y, m, 0).getDate();
+  let items = '';
+  for (let d = 1; d <= days; d++) {
+    const date = ym + '-' + String(d).padStart(2, '0');
+    const standby = cars.map(c => {
+      const r = dutyFor(c, date);
+      return r && r.kind !== 'packup' ? `<div>Standby ${esc(c.name)}: ${pn(r.person, dutyName(r.person))} <span class="muted">(${rosterKind(r)})</span></div>` : '';
+    }).join('');
+    const packs = (S.roster || []).filter(r => r.date === date && r.kind === 'packup');
+    const packLine = packs.length
+      ? `<div>Packup: ${packs.map(r => pn(r.person, dutyName(r.person)) + soloPmLabel(r.person)).join('، ')}</div>`
+      : '';
+    const body = standby + packLine || '<div class="muted">لا يوجد مناوب مسجّل</div>';
+    items += `<div class="duty-day${date === todayISO() ? ' cur' : ''}" style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${d} / ${m}</b>${body}</div>`;
+  }
+  return '<div class="card"><h2>قائمة المناوبة لكل يوم</h2>' + items + '</div>';
+}
+
 function renderSb() {
   const t = todayISO();
   let html = '<div class="card"><h2>من في المناوبة اليوم</h2><div class="grid">';
@@ -426,6 +450,7 @@ function renderSb() {
   });
   html += '</div></div>';
   html += monthBoardHtml();
+  html += monthListHtml();
   html += `<div class="row" style="margin-bottom:8px"><button class="btn light sm" data-act="toggleSoloRule">${soloRuleOn() ? 'إلغاء قاعدة الوحيد في مجموعة PM (ترجع المجموعات كالعادة)' : 'تفعيل قاعدة الوحيد في مجموعة PM'}</button></div>`;
   if ((S.rosterFiles || []).length) {
     html += '<div class="card"><h2>الملفات المستوردة</h2>' + S.rosterFiles.map(f =>
