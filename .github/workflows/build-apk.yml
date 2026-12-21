@@ -17,7 +17,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
       - name: Build the Android wrapper around the app files
         run: |
           mkdir -p "$RUNNER_TEMP/wrap/www" && cd "$RUNNER_TEMP/wrap"
