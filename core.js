@@ -168,7 +168,7 @@ const emailOf = name => (S && S.empMail && S.empMail[name]) || '';
 // Monthly odometer reading: every car needs one each month, written by a signed-in person.
 const MONTH_HOW = 'بداية الشهر';
 const monthKey = () => todayISO().slice(0, 7);
-const monthReadingDone = car => (S.kmLog || []).some(r => r.carId === car.id && r.how === MONTH_HOW && String(r.at).slice(0, 7) === monthKey());
+const monthReadingDone = car => (S.kmLog || []).some(r => r.carId === car.id && String(r.at).slice(0, 7) === monthKey());
 const missingMonthCars = () => S.cars.filter(c => !monthReadingDone(c));
 // A car is ready for the month when its odometer, its next maintenance km, and its photo are all written.
 const monthGateDone = c => monthReadingDone(c) && c.nextSvcMonth === monthKey() && !!c.photo;
