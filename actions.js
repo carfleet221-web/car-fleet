@@ -639,14 +639,20 @@ function dutyKindToday(person, carId) {
 }
 
 function receiveCar(carId) {
+  const el = $('bk-' + carId);
+  return receiveKm(carId, el ? el.value : '', t => msg('bkErr-' + carId, t, false));
+}
+
+// The receipt itself, given the typed odometer; err shows a message where the caller wants it (the card or the monthly list).
+function receiveKm(carId, raw, err) {
   const car = carById(carId); if (!car) return;
   const me = currentName();
-  if (!me) return msg('bkErr-' + carId, 'سجّل دخولك أولاً', false);
+  if (!me) return err('سجّل دخولك أولاً');
   const open = S.logs.find(l => l.carId === carId && !l.retAt);
-  if (open) return msg('bkErr-' + carId, 'السيارة مستلمة حالياً من ' + open.person, false);
-  const el = $('bk-' + carId), raw = el ? el.value : '', km = Number(normDigits(raw));
-  if (raw === '' || !isFinite(km) || km < 0) return msg('bkErr-' + carId, 'اكتب عداد الاستلام بالكيلومتر', false);
-  if (km < (+car.km || 0)) return msg('bkErr-' + carId, 'العداد أقل من آخر عداد مسجل (' + fmtNum(car.km) + ' كم)', false);
+  if (open) return err('السيارة مستلمة حالياً من ' + open.person);
+  const km = Number(normDigits(raw));
+  if (raw === '' || !isFinite(km) || km < 0) return err('اكتب عداد الاستلام بالكيلومتر');
+  if (km < (+car.km || 0)) return err('العداد أقل من آخر عداد مسجل (' + fmtNum(car.km) + ' كم)');
   const at = nowLocal();
   S.logs.push({ id: uid(), carId, person: me, recvAt: at, recvKm: km, retAt: null, retKm: null, byEmp: currentEmp(), duty: dutyKindToday(me, carId) });
   if (km > (+car.km || 0)) setKm(car, km, 'من اللوحة');
@@ -1300,6 +1306,8 @@ document.addEventListener('click', e => {
     case 'closeMonthGate': monthGateOpen = false; renderAll(); break;
     case 'notifToggle': if (pushOK) notifOff(); else askNotif().then(() => checkPushOK()); break;
     case 'enableNotif': askNotif().then(() => checkPushOK()); break;
+    case 'recvGate': { const mk = $('mk-' + b.dataset.car); const c0 = carById(b.dataset.car);
+      receiveKm(b.dataset.car, mk ? mk.value : String(c0 ? c0.km || '' : ''), t => msg('mgateMsg', t, false)); break; }
     case 'notMineCar': try { localStorage.setItem(notMineKey(b.dataset.car), '1'); } catch (e) {} renderAll(); break;
     case 'noCarToday': try { localStorage.setItem(noCarKey(), '1'); } catch (e) {} renderAll(); break;
   }

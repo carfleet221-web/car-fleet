@@ -1090,7 +1090,7 @@ function renderMonthGate() {
     const photo = c.photo
       ? `<div class="muted" style="margin:4px 0">الصورة موجودة ✓</div>`
       : `<label class="f"><span>صورة السيارة</span><input type="file" accept="image/*" data-photo="${id}"></label>`;
-    return `<div style="border-top:1px solid var(--line);padding:10px 0"><div><b>${esc(c.name)}</b> <span class="muted">${c.type === 'PM' ? 'PM' : 'Standby'}</span> <button class="btn light sm" data-act="notMineCar" data-car="${id}">ليست معي</button></div>${km}${ns}${photo}</div>`;
+    return `<div style="border-top:1px solid var(--line);padding:10px 0"><div><b>${esc(c.name)}</b> <span class="muted">${c.type === 'PM' ? 'PM' : 'Standby'}</span> <button class="btn light sm" data-act="notMineCar" data-car="${id}">ليست معي</button> <button class="btn light sm" data-act="recvGate" data-car="${id}">استلام</button></div>${km}${ns}${photo}</div>`;
   }).join('') : '<div class="okmsg">كل عدادات هذا الشهر وصورها مكتوبة.</div>';
 }
 
