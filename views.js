@@ -861,11 +861,19 @@ function carBlock(car, mine) {
   const photo = car.photo
     ? `<img src="${esc(car.photo)}" alt="">`
     : `<img src="logos/omantel.png" alt="عمانتل" style="width:100%;height:100%;object-fit:contain;background:#fff">`;
-  // Ownership expiry warning: shown on the car's card when the ownership ends within 30 days or has ended.
+  // Ownership: valid until a date, or expired since a date; the same line shows on the car's card.
   const docDays = car.docExpiry ? daysBetween(new Date(), parseISO(car.docExpiry)) : null;
-  const docLine = docDays !== null && docDays <= 30
-    ? `<div class="cc-line" style="color:${docDays < 0 ? '#c62828' : '#b45309'};font-weight:bold">${docDays < 0 ? 'انتهت ملكية السيارة، يجب تجديدها فوراً' : 'تنتهي ملكية السيارة بعد ' + docDays + ' يوم (' + esc(fmtDate(parseISO(car.docExpiry))) + ')'}</div>`
-    : '';
+  const docDate = car.docExpiry ? esc(fmtDate(parseISO(car.docExpiry))) : '';
+  const docLine = docDays === null ? ''
+    : docDays < 0 ? `<div class="cc-line" style="color:#c62828;font-weight:bold">ملكية السيارة منتهية منذ ${-docDays} يوم، وتاريخ الانتهاء ${docDate}</div>`
+    : docDays <= 30 ? `<div class="cc-line" style="color:#b45309;font-weight:bold">ملكية سيارة صالحة حتى تاريخ ${docDate} (بقي ${docDays} يوم)</div>`
+    : `<div class="cc-line" style="color:#2e7d32;font-weight:bold">ملكية سيارة صالحة حتى تاريخ ${docDate}</div>`;
+  // Maintenance: km left before the next service (warning from 300 km), or km passed beyond it, by level.
+  const svcLeft = carLight(car, car.km).left;
+  const svcBase = (+car.lastSvcKm || 0) > 0 && (+car.intervalKm || 0) > 0;
+  const maintLine = !svcBase ? '' : svcLeft > 300 ? ''
+    : svcLeft > 0 ? `<div class="cc-line" style="color:${svcLeft <= 150 ? '#c62828' : svcLeft <= 200 ? '#ef6c00' : '#b45309'};font-weight:bold">بقي ${fmtNum(svcLeft)} كم للصيانة</div>`
+    : `<div class="cc-line" style="color:${-svcLeft >= 300 ? '#6a1b9a' : -svcLeft >= 200 ? '#c62828' : -svcLeft >= 100 ? '#ef6c00' : '#b45309'};font-weight:bold">تم تجاوز مدة صيانة السيارة: تجاوز ${fmtNum(-svcLeft)} كم</div>`;
   // Fuel card of any company, as a picture on the car's card.
   // Company logos (sent by the user) are shown instead of the name badge where a logo file exists.
   const FUEL_LOGOS = { 'شل': 'logos/shell.webp', 'المها': 'logos/almaha.webp', 'نفط عمان': 'logos/omanoil.webp' };
@@ -888,7 +896,7 @@ function carBlock(car, mine) {
       `<button class="btn sm" data-act="cNoteSave" data-car="${esc(car.id)}">حفظ الملاحظة</button>` +
       `<div class="err" id="cnErr-${esc(car.id)}"></div></div>`
     : '';
-  const reading = docLine + fuelLine + notesLine + noteBtn + noteForm + (monthReadingDone(car)
+  const reading = docLine + maintLine + fuelLine + notesLine + noteBtn + noteForm + (monthReadingDone(car)
     ? `<div class="cc-line muted">قراءة كيلومتر بتاريخ (${esc(String((((S.kmLog || []).filter(r => r.carId === car.id && String(r.at).slice(0, 7) === monthKey())).pop() || {}).at || '').slice(0, 10))}) : <span class="num" style="color:#1565c0;font-size:18px;font-weight:bold">${esc(String(car.km))}</span></div>`
     : '<div class="cc-line" style="color:#c62828;font-weight:bold">لم يُكتب عداد هذا الشهر</div>');
   const toConfirm = !!open && !!open.pending && open.pending.to === currentName();
