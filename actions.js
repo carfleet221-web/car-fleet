@@ -912,8 +912,6 @@ function enterAs(id) {
   if (!list.includes(dev)) {
     if (list.length >= maxDevices(id)) return msg('gateMsg', 'تجاوزت عدد الأجهزة المسموحة لهذا الحساب. اطلب من المسؤول إعادة تعيين الأجهزة.', false);
     if (!S.devices) S.devices = {};
-    if (!S.devKinds) S.devKinds = {};
-    S.devKinds[dev] = kind;
     S.devices[id] = [...list, dev];
   }
   try { localStorage.setItem(EMP_KEY, id); } catch (e) {}
