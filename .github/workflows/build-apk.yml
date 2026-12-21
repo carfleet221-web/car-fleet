@@ -22,8 +22,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/wrap/www" && cd "$RUNNER_TEMP/wrap"
           npm init -y > /dev/null
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          cp "$GITHUB_WORKSPACE"/index.html "$GITHUB_WORKSPACE"/*.js "$GITHUB_WORKSPACE"/style.css \
-             "$GITHUB_WORKSPACE"/manifest.json "$GITHUB_WORKSPACE"/sw.js "$GITHUB_WORKSPACE"/icon.png \
+          cp -r "$GITHUB_WORKSPACE"/index.html "$GITHUB_WORKSPACE"/*.js "$GITHUB_WORKSPACE"/style.css \
+             "$GITHUB_WORKSPACE"/manifest.json "$GITHUB_WORKSPACE"/icon.png \
              "$GITHUB_WORKSPACE"/icon-512.png "$GITHUB_WORKSPACE"/logo.png "$GITHUB_WORKSPACE"/logos www/
           printf '%s' '{"appId":"com.carfleet.section","appName":"car-fleet","webDir":"www"}' > capacitor.config.json
           npx cap add android
