@@ -713,8 +713,9 @@ function panelKm(car) {
 function kmOnlyPanel(car) {
   const id = esc(car.id);
   return `<div style="width:100%;border-top:1px solid var(--line);margin-top:8px;padding-top:10px;text-align:right">
+    <div class="muted">آخر عداد مسجل: <b>${fmtNum(car.km)} كم</b></div>
     <div class="row" style="align-items:flex-end">
-      <label class="f"><span>العداد الحالي (كم)</span><input type="number" min="0" inputmode="numeric" id="bk-${id}" style="width:150px"></label>
+      <label class="f"><span>إدخال الكيلومتر</span><input type="number" min="0" inputmode="numeric" id="bk-${id}" value="${esc(car.km || '')}" style="width:150px"></label>
       <div class="shrink"><button class="btn" data-act="kmSave" data-car="${id}">حفظ العداد</button></div>
     </div>
     <div class="err" id="bkErr-${id}"></div>
@@ -763,7 +764,7 @@ function recvPanel(car, open) {
   return `<div style="width:100%;border-top:1px solid var(--line);margin-top:8px;padding-top:10px;text-align:right">
     ${note}
     <div class="row" style="align-items:flex-end">
-      <label class="f"><span>عداد الاستلام الآن (كم)</span><input type="number" min="0" inputmode="numeric" id="bk-${id}" style="width:150px"></label>
+      <label class="f"><span>عداد الاستلام الآن (كم)</span><input type="number" min="0" inputmode="numeric" id="bk-${id}" value="${esc(car.km || '')}" style="width:150px"></label>
       <div class="shrink"><button class="btn" data-act="${open ? 'recvFrom' : 'recv'}" data-car="${id}">تأكيد الاستلام</button></div>
     </div>
     <div class="err" id="bkErr-${id}"></div>
@@ -773,8 +774,9 @@ function recvPanel(car, open) {
 function carPanel(car, open) {
   const id = esc(car.id);
   return `<div style="width:100%;border-top:1px solid var(--line);margin-top:8px;padding-top:10px;text-align:right">
+    <div class="muted">آخر عداد مسجل: <b>${fmtNum(car.km)} كم</b></div>
     <div class="row" style="align-items:flex-end">
-      <label class="f"><span>العداد الحالي (كم)</span><input type="number" min="0" inputmode="numeric" id="bk-${id}" style="width:150px"></label>
+      <label class="f"><span>إدخال الكيلومتر</span><input type="number" min="0" inputmode="numeric" id="bk-${id}" value="${esc(car.km || '')}" style="width:150px"></label>
       <div class="shrink"><button class="btn" data-act="kmSave" data-car="${id}">حفظ العداد</button></div>
     </div>
     ${maintBlockHtml(car)}
@@ -790,7 +792,7 @@ function handoverPanel(car, open) {
     : '<div class="muted">لا يوجد أفراد في مجموعتك أو المجموعة التي سلّمتك السيارة.</div>';
   return `<div style="width:100%;border-top:1px solid var(--line);margin-top:8px;padding-top:10px;text-align:right">
     <div><b>تسليم السيارة</b></div>
-    <div class="row" style="align-items:flex-end;margin-top:6px"><label class="f"><span>عداد التسليم الآن (كم)</span><input type="number" min="0" inputmode="numeric" id="bk-${id}" style="width:150px"></label></div>
+    <div class="row" style="align-items:flex-end;margin-top:6px"><label class="f"><span>إدخال الكيلومتر</span><input type="number" min="0" inputmode="numeric" id="bk-${id}" value="${esc(car.km || '')}" style="width:150px"></label></div>
     <div style="margin-top:6px">${list}</div>
     <div style="margin-top:8px"><button class="btn light" data-act="hoSection" data-car="${id}">تسليم للقسم (بدون اختيار موظف)</button></div>
     <div class="row" style="align-items:flex-end;margin-top:8px"><label class="f"><span>تسليم إلى موظف</span><select id="hoName-${id}"><option value="">— اختر الموظف —</option>${staffNameList().filter(n => n !== currentName()).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></label><div class="shrink"><button class="btn light" data-act="hoAny" data-car="${id}">تسليم</button></div></div>
@@ -872,7 +874,7 @@ function carBlock(car, mine) {
   const notesLine = carNotes.length
     ? `<div class="cc-line"><span class="muted">ملاحظات السيارة (${fmtNum(carNotes.length)}):</span>` +
       carNotes.slice(0, 5).map(n => `<div style="margin-top:3px;font-size:13px">• <b>${esc(n.type || 'ملاحظة')}</b>: ${esc(n.text || '—')} <span class="muted">(${esc(String(n.at || '').slice(0, 10))})</span></div>`).join('') +
-      (carNotes.length > 5 ? `<div class="muted" style="font-size:12px">وغيرها ${fmtNum(carNotes.length - 5)} ملاحظة في تبويب لوحة الشهر</div>` : '') + '</div>'
+      (carNotes.length > 5 ? `<div class="muted" style="font-size:12px">وغيرها ${fmtNum(carNotes.length - 5)} ملاحظة في تبويب اللوحة الرئيسية</div>` : '') + '</div>'
     : '';
   // Add a note to this car from its card (same rules as the notes card).
   const noteOpen = noteOpenCar === car.id;
@@ -922,7 +924,7 @@ function carBlock(car, mine) {
   }
   const dis = 'disabled style="opacity:.45"';
   const act = currentName()
-    ? `<button class="btn light sm" data-act="kmOpen" data-car="${esc(car.id)}">${kmOpenCar === car.id ? 'إخفاء' : 'كتابة الكيلومتر'}</button>`
+    ? `<button class="btn light sm" data-act="kmOpen" data-car="${esc(car.id)}">${kmOpenCar === car.id ? 'إخفاء' : 'إدخال الكيلومتر'}</button>`
       + `<button class="btn light sm" data-act="maintOpen" data-car="${esc(car.id)}">${maintOpenCar === car.id ? 'إخفاء الصيانة' : 'صيانة أو إصلاح'}</button>`
       + (canRecv ? `<button class="btn sm" data-act="recvOpen" data-car="${esc(car.id)}">استلام</button>` : `<button class="btn sm" ${dis}>استلام</button>`)
       + (pendingNow ? `<button class="btn light sm" data-act="hoCancel" data-car="${esc(car.id)}">إلغاء التسليم</button>`
