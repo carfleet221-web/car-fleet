@@ -1071,7 +1071,7 @@ function renderMonthGate() {
   const closeBtn = $('mgateClose');
   if (closeBtn) closeBtn.style.display = required ? 'none' : '';
   if (!open) return;
-  const sig = cars.map(c => c.id + (c.photo ? 'p' : '') + (monthReadingDone(c) ? 'r' : '')).join('|') + '@' + monthKey();
+  const sig = cars.map(c => c.id + (c.photo ? 'p' : '') + (monthReadingDone(c) ? 'r' : '') + (S.logs.some(l => l.carId === c.id && !l.retAt) ? 'o' : '')).join('|') + '@' + monthKey();
   const out = $('mgateOut');
   if (out.dataset.sig === sig) return;  // keep what is typed while the list is unchanged
   // Rebuild, but keep anything already typed in the fields.
@@ -1086,7 +1086,15 @@ function renderMonthGate() {
     const photo = c.photo
       ? `<div class="muted" style="margin:4px 0">الصورة موجودة ✓</div>`
       : `<label class="f"><span>صورة السيارة</span><input type="file" accept="image/*" data-photo="${id}"></label>`;
-    return `<div style="border-top:1px solid var(--line);padding:10px 0"><div><b>${esc(c.name)}</b> <span class="muted">${c.type === 'PM' ? 'PM' : 'Standby'}</span> <button class="btn light sm" data-act="notMineCar" data-car="${id}">ليست معي</button> <button class="btn light sm" data-act="recvGate" data-car="${id}">استلام</button></div>${km}${photo}</div>`;
+    const open = S.logs.find(l => l.carId === c.id && !l.retAt);
+    const mine = !!open && holdsCar(open);
+    const recvBtn = open ? '' : ` <button class="btn light sm" data-act="recvGate" data-car="${id}">استلام</button>`;
+    const hoOpts = staffNameList().filter(n => n !== currentName()).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+    const hoBox = mine && !open.pending
+      ? `<div class="row" style="align-items:flex-end;margin-top:6px"><div class="shrink"><button class="btn light sm" data-act="hoSectionGate" data-car="${id}">تسليم للقسم</button></div><label class="f"><span>تسليم إلى موظف</span><select id="hoGate-${id}"><option value="">— اختر —</option>${hoOpts}</select></label><div class="shrink"><button class="btn light sm" data-act="hoGate" data-car="${id}">تسليم</button></div></div>`
+      : '';
+    // The hidden field carries the car's odometer into the board's handover and receipt rules; the monthly reading is copied into it on use.
+    return `<div style="border-top:1px solid var(--line);padding:10px 0"><div><b>${esc(c.name)}</b> <span class="muted">${c.type === 'PM' ? 'PM' : 'Standby'}</span> <button class="btn light sm" data-act="notMineCar" data-car="${id}">ليست معي</button>${recvBtn}</div>${km}${photo}${hoBox}<input type="hidden" id="bk-${id}" value="${esc(c.km || '')}"><div class="err" id="bkErr-${id}"></div></div>`;
   }).join('') : '<div class="okmsg">كل عدادات هذا الشهر وصورها مكتوبة.</div>';
 }
 

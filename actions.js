@@ -916,6 +916,12 @@ function enterAs(id) {
   commit();  // saves the device registration for everyone and redraws
 }
 
+// The monthly list's odometer box is the source for a handover from that list.
+function copyGateKm(carId) {
+  const mk = $('mk-' + carId), bk = $('bk-' + carId);
+  if (bk && mk) bk.value = mk.value;
+}
+
 // Owner only: grants or removes the authorized status of a person.
 function toggleAuthFor(id) {
   if (!isOwner(currentEmp()) || !id) return;
@@ -1308,6 +1314,8 @@ document.addEventListener('click', e => {
     case 'closeMonthGate': monthGateOpen = false; renderAll(); break;
     case 'notifToggle': if (pushOK) notifOff(); else askNotif().then(() => checkPushOK()); break;
     case 'enableNotif': askNotif().then(() => checkPushOK()); break;
+    case 'hoSectionGate': copyGateKm(b.dataset.car); handoverToSection(b.dataset.car); break;
+    case 'hoGate': copyGateKm(b.dataset.car); handoverCar(b.dataset.car, ($('hoGate-' + b.dataset.car) || {}).value || ''); break;
     case 'recvGate': { const mk = $('mk-' + b.dataset.car); const c0 = carById(b.dataset.car);
       receiveKm(b.dataset.car, mk ? mk.value : String(c0 ? c0.km || '' : ''), t => msg('mgateMsg', t, false)); break; }
     case 'toggleAuth': toggleAuthFor(b.dataset.id); break;
