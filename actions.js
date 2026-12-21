@@ -800,13 +800,8 @@ function saveMonthReadings() {
       if (raw.trim() === '' || !isFinite(v.km) || v.km < 0) missing.push(c.name + ' (العداد)');
       else if (v.km < (+c.km || 0)) low.push(c.name);
     }
-    const auto = autoNextSvc(c);
-    if (auto !== null) v.ns = auto;  // calculated automatically
-    else {
-      const rawNs = ($('ns-' + c.id) || {}).value || '';
-      v.ns = Number(normDigits(rawNs));
-      if (rawNs.trim() === '' || !isFinite(v.ns) || v.ns <= 0) missing.push(c.name + ' (الصيانة القادمة)');
-    }
+    // The next maintenance km is calculated automatically: last maintenance km plus the interval, or the current km plus the interval before any maintenance.
+    v.ns = autoNextSvc(c) ?? ((v.km !== undefined ? v.km : (+c.km || 0)) + (+c.intervalKm || 0));
     if (!c.photo) missing.push(c.name + ' (الصورة)');
     vals[c.id] = v;
   });
@@ -815,8 +810,6 @@ function saveMonthReadings() {
   cars.forEach(c => {
     const v = vals[c.id];
     if (v.km !== undefined) setKm(c, v.km, MONTH_HOW);
-    const iv = +c.intervalKm || 0;
-    if (iv > 0) c.lastSvcKm = v.ns - iv;  // the next maintenance km is the last maintenance km plus the interval
     c.nextSvcKm = v.ns;
     c.nextSvcMonth = monthKey();
   });
