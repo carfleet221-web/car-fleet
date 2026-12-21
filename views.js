@@ -1141,8 +1141,9 @@ function renderDevices() {
   out.innerHTML = '<div class="tbl"><table><thead><tr><th>الاسم</th><th>الأجهزة المسجلة</th><th></th></tr></thead><tbody>' +
     names.map(n => {
       const id = (S.empIds || {})[n] || '';
-      const list = myDevices(id), max = isPrivileged(id) ? 2 : 1;
-      return `<tr><td>${esc(n)}</td><td>${list.length} من ${max}</td><td>${id && list.length ? `<button class="btn light sm" data-act="devReset" data-id="${esc(id)}">إعادة تعيين</button>` : ''}</td></tr>`;
+      const list = myDevices(id), owner = isOwner(id), max = owner ? 'غير محدود' : (isPrivileged(id) ? 2 : 1);
+      const ownerBtn = id && !owner ? ` <button class="btn light sm" data-act="setOwner" data-id="${esc(id)}">جعله المالك</button>` : (owner ? ' <span class="muted">المالك</span>' : '');
+      return `<tr><td>${esc(n)}</td><td>${list.length} من ${max}</td><td>${id && list.length ? `<button class="btn light sm" data-act="devReset" data-id="${esc(id)}">إعادة تعيين</button>` : ''}${ownerBtn}</td></tr>`;
     }).join('') + '</tbody></table></div>';
 }
 

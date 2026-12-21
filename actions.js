@@ -929,6 +929,14 @@ function enterAs(id) {
   commit();  // saves the device registration for everyone and redraws
 }
 
+// Admin: makes one person the owner, who may open the app from any number of devices.
+function setOwnerTo(id) {
+  if (!isAdmin() || !id) return;
+  if (!confirm('جعل ' + nameOfEmp(id) + ' مالك التطبيق؟ سيفتح التطبيق من أجهزة غير محدودة.')) return;
+  S.owner = id;
+  commit();
+}
+
 // Admin: clears a person's registered devices, so he can sign in again from a new device.
 function resetDevices(id) {
   if (!isAdmin()) return;
@@ -1308,6 +1316,7 @@ document.addEventListener('click', e => {
     case 'enableNotif': askNotif().then(() => checkPushOK()); break;
     case 'recvGate': { const mk = $('mk-' + b.dataset.car); const c0 = carById(b.dataset.car);
       receiveKm(b.dataset.car, mk ? mk.value : String(c0 ? c0.km || '' : ''), t => msg('mgateMsg', t, false)); break; }
+    case 'setOwner': setOwnerTo(b.dataset.id); break;
     case 'notMineCar': try { localStorage.setItem(notMineKey(b.dataset.car), '1'); } catch (e) {} renderAll(); break;
     case 'noCarToday': try { localStorage.setItem(noCarKey(), '1'); } catch (e) {} renderAll(); break;
   }
