@@ -649,12 +649,10 @@ const holdsCar = open => {
 };
 
 // Admins are the staff numbers in S.admins. Until that list is set, every signed-in person sees all tabs.
+// Admin: the owner, and the authorized people. Everyone else is a plain user.
 function isAdmin() {
   const me = currentEmp();
-  if (isOwner(me)) return true;
-  const list = S.admins || [];
-  if (!list.length) return true;
-  return list.includes(me);
+  return isOwner(me) || (S.authorized || []).includes(me);
 }
 
 // Authorized people are the admins and the people on the authorized list.
