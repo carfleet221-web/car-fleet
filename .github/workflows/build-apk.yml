@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -33,3 +33,12 @@ jobs:
         with:
           name: car-fleet-apk
           path: ${{ runner.temp }}/wrap/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish the APK on the Releases page
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-apk
+          name: أحدث ملف APK
+          body: آخر ملف APK مبني تلقائياً من آخر دفع إلى main.
+          files: ${{ runner.temp }}/wrap/android/app/build/outputs/apk/debug/app-debug.apk
+          overwrite_files: true
+          prerelease: true
