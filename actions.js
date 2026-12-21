@@ -929,11 +929,18 @@ function enterAs(id) {
   commit();  // saves the device registration for everyone and redraws
 }
 
-// Admin: makes one person the owner, who may open the app from any number of devices.
-function setOwnerTo(id) {
-  if (!isAdmin() || !id) return;
-  if (!confirm('جعل ' + nameOfEmp(id) + ' مالك التطبيق؟ سيفتح التطبيق من أجهزة غير محدودة.')) return;
-  S.owner = id;
+// Owner only: grants or removes the authorized status of a person.
+function toggleAuthFor(id) {
+  if (!isOwner(currentEmp()) || !id) return;
+  const list = (S.authorized || []).slice();
+  const name = nameOfEmp(id);
+  if (list.includes(id)) {
+    if (!confirm('إلغاء تخويل ' + name + '؟')) return;
+    S.authorized = list.filter(x => x !== id);
+  } else {
+    if (!confirm('تخويل ' + name + ' بصلاحيات المصرح؟')) return;
+    S.authorized = list.concat([id]);
+  }
   commit();
 }
 
@@ -1316,7 +1323,7 @@ document.addEventListener('click', e => {
     case 'enableNotif': askNotif().then(() => checkPushOK()); break;
     case 'recvGate': { const mk = $('mk-' + b.dataset.car); const c0 = carById(b.dataset.car);
       receiveKm(b.dataset.car, mk ? mk.value : String(c0 ? c0.km || '' : ''), t => msg('mgateMsg', t, false)); break; }
-    case 'setOwner': setOwnerTo(b.dataset.id); break;
+    case 'toggleAuth': toggleAuthFor(b.dataset.id); break;
     case 'notMineCar': try { localStorage.setItem(notMineKey(b.dataset.car), '1'); } catch (e) {} renderAll(); break;
     case 'noCarToday': try { localStorage.setItem(noCarKey(), '1'); } catch (e) {} renderAll(); break;
   }

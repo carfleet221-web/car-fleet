@@ -1144,7 +1144,9 @@ function renderDevices() {
     names.map(n => {
       const id = (S.empIds || {})[n] || '';
       const list = myDevices(id), owner = isOwner(id), max = owner ? 'غير محدود' : (isPrivileged(id) ? 2 : 1);
-      const ownerBtn = id && !owner ? ` <button class="btn light sm" data-act="setOwner" data-id="${esc(id)}">جعله المالك</button>` : (owner ? ' <span class="muted">المالك</span>' : '');
+      const authed = (S.authorized || []).includes(id);
+      const ownerBtn = owner ? ' <span class="muted">المالك</span>'
+        : (id && isOwner(currentEmp()) ? ` <button class="btn light sm" data-act="toggleAuth" data-id="${esc(id)}">${authed ? 'إلغاء التخويل' : 'تخويل'}</button>` : (authed ? ' <span class="muted">مخوَّل</span>' : ''));
       return `<tr><td>${esc(n)}</td><td>${list.length} من ${max}</td><td>${id && list.length ? `<button class="btn light sm" data-act="devReset" data-id="${esc(id)}">إعادة تعيين</button>` : ''}${ownerBtn}</td></tr>`;
     }).join('') + '</tbody></table></div>';
 }
