@@ -889,7 +889,7 @@ function carBlock(car, mine) {
       `<div class="err" id="cnErr-${esc(car.id)}"></div></div>`
     : '';
   const reading = docLine + fuelLine + notesLine + noteBtn + noteForm + (monthReadingDone(car)
-    ? `<div class="cc-line muted">قراءة كيلومتر بتاريخ (${esc(String((((S.kmLog || []).filter(r => r.carId === car.id && String(r.at).slice(0, 7) === monthKey())).pop() || {}).at || '').slice(0, 10))}) : <span class="num">${esc(String(car.km))}</span></div>`
+    ? `<div class="cc-line muted">قراءة كيلومتر بتاريخ (${esc(String((((S.kmLog || []).filter(r => r.carId === car.id && String(r.at).slice(0, 7) === monthKey())).pop() || {}).at || '').slice(0, 10))}) : <span class="num" style="color:#1565c0;font-size:18px;font-weight:bold">${esc(String(car.km))}</span></div>`
     : '<div class="cc-line" style="color:#c62828;font-weight:bold">لم يُكتب عداد هذا الشهر</div>');
   const toConfirm = !!open && !!open.pending && open.pending.to === currentName();
   const iHold = !!open && holdsCar(open), pendingNow = iHold && !!open.pending;
