@@ -794,9 +794,13 @@ function saveMonthReadings() {
       if (raw.trim() === '' || !isFinite(v.km) || v.km < 0) missing.push(c.name + ' (العداد)');
       else if (v.km < (+c.km || 0)) low.push(c.name);
     }
-    const rawNs = ($('ns-' + c.id) || {}).value || '';
-    v.ns = Number(normDigits(rawNs));
-    if (rawNs.trim() === '' || !isFinite(v.ns) || v.ns <= 0) missing.push(c.name + ' (الصيانة القادمة)');
+    const auto = autoNextSvc(c);
+    if (auto !== null) v.ns = auto;  // calculated automatically
+    else {
+      const rawNs = ($('ns-' + c.id) || {}).value || '';
+      v.ns = Number(normDigits(rawNs));
+      if (rawNs.trim() === '' || !isFinite(v.ns) || v.ns <= 0) missing.push(c.name + ' (الصيانة القادمة)');
+    }
     if (!c.photo) missing.push(c.name + ' (الصورة)');
     vals[c.id] = v;
   });
@@ -1296,6 +1300,7 @@ document.addEventListener('click', e => {
     case 'closeMonthGate': monthGateOpen = false; renderAll(); break;
     case 'notifToggle': if (pushOK) notifOff(); else askNotif().then(() => checkPushOK()); break;
     case 'enableNotif': askNotif().then(() => checkPushOK()); break;
+    case 'notMineCar': try { localStorage.setItem(notMineKey(b.dataset.car), '1'); } catch (e) {} renderAll(); break;
     case 'noCarToday': try { localStorage.setItem(noCarKey(), '1'); } catch (e) {} renderAll(); break;
   }
 });

@@ -1045,8 +1045,15 @@ function gateCars() {
   const pm = buildPm(), now = new Date();
   const row = pm.rows.find(r => r.d.getFullYear() === now.getFullYear() && r.d.getMonth() === now.getMonth());
   const ids = myCarIds(pm, row);
-  return S.cars.filter(c => !carSetupDone(c) && ids.has(c.id));
+  return S.cars.filter(c => !carSetupDone(c) && ids.has(c.id) && !notMineToday(c.id));
 }
+
+// "ليست معي": a car that is not with me today is left out of my list for today (stored on this device).
+const notMineKey = id => 'fleet-notmine-' + todayISO() + '-' + currentName() + '-' + id;
+function notMineToday(id) { try { return localStorage.getItem(notMineKey(id)) === '1'; } catch (e) { return false; } }
+
+// The next maintenance km is calculated from the last maintenance km plus the interval, once that last one is recorded.
+function autoNextSvc(c) { const last = +c.lastSvcKm || 0, iv = +c.intervalKm || 0; return last > 0 && iv > 0 ? last + iv : null; }
 
 // A person who has no car right now can dismiss the gate for today (stored on this device).
 const noCarKey = () => 'fleet-nocar-' + todayISO() + '-' + currentName();
@@ -1076,11 +1083,14 @@ function renderMonthGate() {
     const km = monthReadingDone(c)
       ? `<div class="muted">العداد هذا الشهر: <span class="num">${fmtNum(c.km)}</span> كم ✓</div>`
       : `<label class="f"><span>العداد الحالي (كم)</span><input type="number" min="0" id="mk-${id}" inputmode="numeric" value="${esc(kept['mk-' + c.id] || '')}"></label>`;
-    const ns = `<label class="f"><span>عداد الصيانة القادمة (كم)</span><input type="number" min="0" id="ns-${id}" inputmode="numeric" value="${esc(kept['ns-' + c.id] || '')}"></label>`;
+    const auto = autoNextSvc(c);
+    const ns = auto !== null
+      ? `<div class="muted">عداد الصيانة القادمة يُحسب تلقائياً: <span class="num">${fmtNum(auto)}</span> كم</div>`
+      : `<label class="f"><span>عداد الصيانة القادمة (كم)</span><input type="number" min="0" id="ns-${id}" inputmode="numeric" value="${esc(kept['ns-' + c.id] || '')}"></label>`;
     const photo = c.photo
       ? `<div class="muted" style="margin:4px 0">الصورة موجودة ✓</div>`
       : `<label class="f"><span>صورة السيارة</span><input type="file" accept="image/*" data-photo="${id}"></label>`;
-    return `<div style="border-top:1px solid var(--line);padding:10px 0"><div><b>${esc(c.name)}</b> <span class="muted">${c.type === 'PM' ? 'PM' : 'Standby'}</span></div>${km}${ns}${photo}</div>`;
+    return `<div style="border-top:1px solid var(--line);padding:10px 0"><div><b>${esc(c.name)}</b> <span class="muted">${c.type === 'PM' ? 'PM' : 'Standby'}</span> <button class="btn light sm" data-act="notMineCar" data-car="${id}">ليست معي</button></div>${km}${ns}${photo}</div>`;
   }).join('') : '<div class="okmsg">كل عدادات هذا الشهر وصورها مكتوبة.</div>';
 }
 
