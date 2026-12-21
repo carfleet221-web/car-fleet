@@ -1143,7 +1143,7 @@ function renderDevices() {
   out.innerHTML = '<div class="tbl"><table><thead><tr><th>الاسم</th><th>الأجهزة المسجلة</th><th></th></tr></thead><tbody>' +
     names.map(n => {
       const id = (S.empIds || {})[n] || '';
-      const list = myDevices(id), owner = isOwner(id), max = owner ? 'غير محدود' : (isPrivileged(id) ? 2 : 1);
+      const list = myDevices(id), owner = isOwner(id), max = owner ? 'غير محدود' : ((S.authorized || []).includes(id) ? 2 : 1);
       const authed = (S.authorized || []).includes(id);
       const ownerBtn = owner ? ' <span class="muted">المالك</span>'
         : (id && isOwner(currentEmp()) ? ` <button class="btn light sm" data-act="toggleAuth" data-id="${esc(id)}">${authed ? 'إلغاء التخويل' : 'تخويل'}</button>` : (authed ? ' <span class="muted">مخوَّل</span>' : ''));

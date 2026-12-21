@@ -912,12 +912,6 @@ function enterAs(id) {
   const dev = deviceId(), list = myDevices(id);
   if (!list.includes(dev)) {
     if (list.length >= maxDevices(id)) return msg('gateMsg', 'تجاوزت عدد الأجهزة المسموحة لهذا الحساب. اطلب من المسؤول إعادة تعيين الأجهزة.', false);
-    // Admins and authorized people: at most one phone and one computer (kinds are recorded per device).
-    const kind = isPhoneDevice() ? 'phone' : 'pc';
-    if (!isOwner(id) && isPrivileged(id)) {
-      const kinds = S.devKinds || {};
-      if (list.some(d => kinds[d] === kind)) return msg('gateMsg', kind === 'phone' ? 'لهذا الحساب جهاز هاتف مسجل بالفعل. اطلب من المسؤول إعادة تعيين الأجهزة.' : 'لهذا الحساب جهاز حاسوب مسجل بالفعل. اطلب من المسؤول إعادة تعيين الأجهزة.', false);
-    }
     if (!S.devices) S.devices = {};
     if (!S.devKinds) S.devKinds = {};
     S.devKinds[dev] = kind;
