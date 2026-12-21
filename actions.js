@@ -1130,10 +1130,17 @@ function setSync(text) { $('sync').textContent = text; }
 // Number of names in a state object (used to stop an empty copy from erasing the shared list).
 function nameCount(st) { return String((st && st.namesText) || '').split('\n').filter(x => x.trim()).length; }
 let lastRemoteNames = -1;
+let lastRemotePw = -1;
+function pwCount(st) { return Object.keys((st && st.pw) || {}).length; }
 
 function saveDb() {
   if (!dbDoc) return;
   // Safety: if this copy has no names but the shared list had names, do not overwrite it.
+  // Safety: never overwrite saved passwords in the shared row with an empty copy.
+  if (lastRemotePw > 0 && pwCount(S) === 0) {
+    setSync('تم إيقاف الحفظ: كلمات المرور هنا فارغة والمشتركة فيها كلمات. أعد تحميل الصفحة');
+    return;
+  }
   if (lastRemoteNames > 0 && nameCount(S) === 0) {
     setSync('تم إيقاف الحفظ: قائمة الأسماء هنا فارغة والمشتركة فيها أسماء. أعد تحميل الصفحة');
     return;
@@ -1217,11 +1224,12 @@ async function initDb() {
     const ns = sbAdapter();
     if (!ns) { setSync('محفوظ على هذا الجهاز فقط'); return; }
     dbDoc = ns.doc(DB_PATH);
-    setSync('محفوظ ومشترك مع الفريق');
+    setSync('جارٍ الاتصال بالحفظ المشترك...');
     const remote = unwrap(await dbDoc.get());
     if (remote && remote.cars) {
       S = normalize(remote);
       lastRemoteNames = nameCount(S);
+      lastRemotePw = pwCount(S);
       lastJson = JSON.stringify(S);
       saveLocal();
       renderAll();
@@ -1235,6 +1243,7 @@ async function initDb() {
       if (j === lastJson) return;
       S = normalize(r);
       lastRemoteNames = nameCount(S);
+      lastRemotePw = pwCount(S);
       lastJson = j;
       saveLocal();
       requestRender();
