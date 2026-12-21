@@ -864,10 +864,12 @@ function carBlock(car, mine) {
   // Ownership: valid until a date, or expired since a date; the same line shows on the car's card.
   const docDays = car.docExpiry ? daysBetween(new Date(), parseISO(car.docExpiry)) : null;
   const docDate = car.docExpiry ? esc(fmtDate(parseISO(car.docExpiry))) : '';
+  // Colours: valid = dark green; within 60 days = orange; expired or within a month = dark red.
   const docLine = docDays === null ? ''
-    : docDays < 0 ? `<div class="cc-line" style="color:#c62828;font-weight:bold">ملكية السيارة منتهية منذ ${-docDays} يوم، وتاريخ الانتهاء ${docDate}</div>`
-    : docDays <= 30 ? `<div class="cc-line" style="color:#b45309;font-weight:bold">ملكية سيارة صالحة حتى تاريخ ${docDate} (بقي ${docDays} يوم)</div>`
-    : `<div class="cc-line" style="color:#2e7d32;font-weight:bold">ملكية سيارة صالحة حتى تاريخ ${docDate}</div>`;
+    : docDays < 0 ? `<div class="cc-line" style="color:#8b0000;font-weight:bold">ملكية السيارة منتهية منذ ${-docDays} يوم، وتاريخ الانتهاء ${docDate}</div>`
+    : docDays <= 30 ? `<div class="cc-line" style="color:#8b0000;font-weight:bold">ملكية السيارة تنتهي بعد ${docDays} يوم (${docDate})</div>`
+    : docDays <= 60 ? `<div class="cc-line" style="color:#ef6c00;font-weight:bold">ملكية سيارة قاربت على الانتهاء، صالحة حتى تاريخ ${docDate} (بقي ${docDays} يوم)</div>`
+    : `<div class="cc-line" style="color:#1b5e20;font-weight:bold">ملكية سيارة صالحة حتى تاريخ ${docDate}</div>`;
   // Maintenance: km left before the next service (warning from 300 km), or km passed beyond it, by level.
   const svcLeft = carLight(car, car.km).left;
   const svcBase = (+car.lastSvcKm || 0) > 0 && (+car.intervalKm || 0) > 0;
