@@ -1193,10 +1193,13 @@ function sbAdapter() {
         async set(obj) {
           const res = await fetch(SB_ROW, {
             method: 'PATCH',
-            headers: { apikey: SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+            headers: { apikey: SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=representation' },
             body: JSON.stringify({ data: obj, updated_at: new Date().toISOString() })
           });
           if (!res.ok) throw new Error('save ' + res.status);
+          // A write that the database silently refuses returns no row; report it as a failed save.
+          const rows = await res.json();
+          if (!Array.isArray(rows) || rows.length === 0) throw new Error('save refused');
         },
         onSnapshot(fn) {
           cb = fn;
