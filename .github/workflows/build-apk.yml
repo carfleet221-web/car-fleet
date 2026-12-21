@@ -25,9 +25,19 @@ jobs:
           cp -r "$GITHUB_WORKSPACE"/index.html "$GITHUB_WORKSPACE"/*.js "$GITHUB_WORKSPACE"/style.css \
              "$GITHUB_WORKSPACE"/manifest.json "$GITHUB_WORKSPACE"/icon.png \
              "$GITHUB_WORKSPACE"/icon-512.png "$GITHUB_WORKSPACE"/logo.png "$GITHUB_WORKSPACE"/logos www/
-          printf '%s' '{"appId":"com.carfleet.section","appName":"car-fleet","webDir":"www"}' > capacitor.config.json
+          printf '%s' '{"appId":"com.carfleet.section","appName":"Car fleet","webDir":"www"}' > capacitor.config.json
           npx cap add android
           npx cap sync android
+          # Launcher icon: the app logo instead of the default icon (old adaptive icon files removed so the PNGs are used).
+          RES="android/app/src/main/res"
+          rm -rf "$RES"/mipmap-anydpi-v26
+          for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            d=${pair%%:*}; px=${pair##*:}
+            mkdir -p "$RES/mipmap-$d"
+            convert "$GITHUB_WORKSPACE/icon-512.png" -resize ${px}x${px} "$RES/mipmap-$d/ic_launcher.png"
+            cp "$RES/mipmap-$d/ic_launcher.png" "$RES/mipmap-$d/ic_launcher_round.png"
+            cp "$RES/mipmap-$d/ic_launcher.png" "$RES/mipmap-$d/ic_launcher_foreground.png"
+          done
           cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
