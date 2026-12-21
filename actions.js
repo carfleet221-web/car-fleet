@@ -836,7 +836,7 @@ async function login() {
   if (!autin || !pw) return msg('gateMsg', 'اكتب اسم الدخول وكلمة المرور', false);
   const st = staffByAutin(autin);
   if (!st || !st.no) return msg('gateMsg', 'اسم الدخول غير موجود في قائمة القسم، راجع المسؤول', false);
-  const stored = (S.pw || {})[st.no];
+  const stored = (S.pw || {})[st.no] || devicePwGet(st.no);
   const ok = stored ? (await pwHash(autin, pw)) === stored : pw === String(st.no);
   if (!ok) return msg('gateMsg', 'كلمة المرور غير صحيحة', false);
   try { localStorage.setItem(AUTIN_KEY, autin); } catch (e) {}
@@ -853,6 +853,11 @@ async function login() {
   }
   enterAs(st.no);
 }
+// Password hashes kept on this device too, so a sign-in still works when the shared copy has none.
+const PWCACHE_KEY = 'fleet-pwcache';
+function devicePwMap() { try { return JSON.parse(localStorage.getItem(PWCACHE_KEY) || '{}'); } catch (e) { return {}; } }
+function devicePwGet(no) { return devicePwMap()[no] || null; }
+function devicePwSet(no, hash) { try { const m = devicePwMap(); m[no] = hash; localStorage.setItem(PWCACHE_KEY, JSON.stringify(m)); } catch (e) {} }
 // Saves a new password after checking it; returns true when it was saved.
 async function savePw(autin, no, p1, p2, box) {
   if (p1.length < 6) { msg(box, 'كلمة المرور 6 أحرف على الأقل', false); return false; }
@@ -860,6 +865,7 @@ async function savePw(autin, no, p1, p2, box) {
   if (p1 === String(no)) { msg(box, 'اختر كلمة مرور غير الرقم الوظيفي', false); return false; }
   if (!S.pw) S.pw = {};
   S.pw[no] = await pwHash(autin, p1);
+  devicePwSet(no, S.pw[no]);
   if (S.pwMustChange) delete S.pwMustChange[no];
   return true;
 }
