@@ -10,7 +10,7 @@ function commit() { saveLocal(); saveDb(); renderAll(); }
 function requestRender() {
   // Do not rebuild the page while the user is typing in it; apply the update on blur.
   const ae = document.activeElement;
-  if (ae && ae.closest && ae.closest('main') && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) { pending = true; return; }
+  if (ae && ae.closest && ae.closest('main, #gate, #mgate, #picView') && /^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) { pending = true; return; }
   renderAll();
 }
 document.addEventListener('focusout', () => { if (pending) { pending = false; setTimeout(renderAll, 60); } });
