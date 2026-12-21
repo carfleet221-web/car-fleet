@@ -37,6 +37,7 @@ function handleCarField(t) {
   else if (f === 'type') { car.type = v === 'PM' ? 'PM' : 'SB'; }
   else if (f === 'section') { car.section = CAR_SECTIONS.includes(v) ? v : ''; }
   else if (f === 'docExpiry') { car.docExpiry = parseISO(v) ? v : ''; }
+  else if (f === 'batteryDate' || f === 'tireDate' || f === 'wiperDate') { car[f] = parseISO(v) ? v : ''; }
   // Each maintenance interval in km comes with its usual period in days: 5000 km = 90 days, 10000 km = 180 days.
   else if (f === 'intervalKm' && v !== '' && isFinite(Number(v))) {
     car.intervalKm = Number(v);

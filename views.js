@@ -1119,6 +1119,9 @@ function renderSettings() {
       field('العداد الحالي (كم)', 'km', c.km) +
       field('آخر صيانة عند (كم)', 'lastSvcKm', c.lastSvcKm) +
       field('تاريخ آخر صيانة', 'lastSvcDate', c.lastSvcDate, 'date') +
+      field('تاريخ تغيير البطارية', 'batteryDate', c.batteryDate, 'date') +
+      field('تاريخ تغيير الإطارات', 'tireDate', c.tireDate, 'date') +
+      field('تاريخ تغيير المساحات', 'wiperDate', c.wiperDate, 'date') +
       field('فترة الصيانة (كم)', 'intervalKm', c.intervalKm) +
       field('فترة الصيانة (أيام)', 'intervalDays', periodDays(c)) +
       field('التنبيه قبل (كم)', 'alertKm', c.alertKm) +
