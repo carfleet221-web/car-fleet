@@ -741,12 +741,12 @@ function maintBlockHtml(car) {
   const id = esc(car.id);
   return `
     <div style="margin-top:12px"><b>صيانة أو إصلاح</b></div>
+    <div class="muted">العداد عند الصيانة يُحسب تلقائياً: آخر عداد مسجل <b>${fmtNum(car.km)} كم</b></div>
     <div class="row" style="align-items:flex-end">
       <label class="f"><span>النوع</span><select id="mKind-${id}" style="width:auto"><option value="صيانة">صيانة</option><option value="إصلاح">إصلاح</option></select></label>
       <label class="f"><span>العلة أو سبب الصيانة</span><input id="mReason-${id}"></label>
       <label class="f"><span>الشخص الذي أوصل السيارة</span><select id="mPersonSel-${id}"><option value="">— اختر من قائمة الموظفين —</option>${staffNameList().map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select><input id="mPersonTxt-${id}" placeholder="أو اكتب اسماً من خارج القسم" style="margin-top:4px"></label>
       <label class="f"><span>تاريخ الصيانة أو الإصلاح</span><input type="date" id="bsvcDate-${id}" value="${todayISO()}"></label>
-      <label class="f"><span>العداد عند الصيانة (كم) - إلزامي</span><input type="number" min="0" inputmode="numeric" id="bsvcKm-${id}" value="${esc(car.km)}"></label>
       <div class="shrink"><button class="btn" data-act="maintSave" data-car="${id}">سجّل</button></div>
     </div>
     <div class="muted" style="margin-top:4px">مقدم التسجيل: ${esc(currentName() || '—')}</div>

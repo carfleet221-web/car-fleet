@@ -54,9 +54,9 @@ Deno.serve(async () => {
   // 1) Holders: write today's kilometre for the car they hold.
   for (const log of openLogs) {
     const car = S.cars.find((c: any) => c.id === log.carId);
-    const who = String(log.person || '').split(/\s*[+&]\s*/)[0].trim();
-    if (!car || !who) continue;
-    holderSent += await notify([noOf(who)], {
+    const whos = String(log.person || '').split(/\s*[+&]\s*/).map(x => x.trim()).filter(Boolean);
+    if (!car || !whos.length) continue;
+    holderSent += await notify(whos.map(noOf).filter(Boolean), {
       title: 'كتابة الكيلومتر',
       body: `اكتب عداد ${car.name} اليوم (${today}). لا يُقبل عداد أقل من آخر قراءة.`,
       url: APP_URL + '#km-' + encodeURIComponent(car.id)

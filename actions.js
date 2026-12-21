@@ -544,13 +544,11 @@ function saveMaint(carId) {
   const kind = $('mKind-' + carId).value === 'إصلاح' ? 'إصلاح' : 'صيانة';
   const reason = $('mReason-' + carId).value.trim();
   const d = $('bsvcDate-' + carId).value;
-  const raw = $('bsvcKm-' + carId).value, km = Number(normDigits(raw));
+  const km = +car.km || 0;  // automatic: the car's last recorded odometer
   const who = ($('mPersonTxt-' + carId).value.trim()) || ($('mPersonSel-' + carId).value.trim());
   const err = t => msg('bkErr-' + carId, t, false);
   if (!submitter || !staffNameList().includes(submitter)) return err('هذا الرقم الوظيفي ليس من موظفي القسم. سجّل برقمك الوظيفي أولاً');
   if (!parseISO(d)) return err('حدد التاريخ');
-  if (raw.trim() === '' || !isFinite(km) || km < 0) return err('اكتب العداد بالكيلومتر (إلزامي)');
-  if (km < (+car.km || 0)) return err('العداد أقل من آخر عداد مسجل (' + fmtNum(car.km) + ' كم)');
   if (!reason) return err('اكتب العلة أو سبب الصيانة');
   if (!who) return err('اختر الشخص الذي أوصل السيارة أو اكتبه');
   if (!confirm('تثبيت ' + kind + ' لـ ' + car.name + ' بتاريخ ' + d + ' وعداد ' + fmtNum(km) + ' كم؟')) return;
@@ -1127,7 +1125,10 @@ function saveDb() {
   Promise.resolve()
     .then(() => dbDoc.set(JSON.parse(j)))
     .then(() => setSync('محفوظ ومشترك مع الفريق'))
-    .catch(() => setSync('تعذّر الحفظ المشترك، والنسخة محفوظة على هذا الجهاز'));
+    .catch(() => {
+      setSync('تعذّر الحفظ المشترك، والنسخة محفوظة على هذا الجهاز');
+      setTimeout(() => { if (lastJson === j) saveDb(); }, 8000);  // retry the same copy until it reaches the shared row
+    });
 }
 
 function unwrap(snap) {
@@ -1352,7 +1353,7 @@ document.addEventListener('input', e => {
   // Opened from a reminder: #km-<carId> opens that car's kilometre box, #recv-<carId> opens its card for receiving.
   const hm = location.hash.match(/^#(km|recv)-(.+)$/);
   if (hm) {
-    kmOpenCar = decodeURIComponent(hm[2]);
+    if (hm[1] === 'recv') recvOpenCar = decodeURIComponent(hm[2]); else kmOpenCar = decodeURIComponent(hm[2]);
     history.replaceState(null, '', location.pathname);
     setTimeout(() => { const el = document.querySelector('[data-car="' + kmOpenCar.replace(/"/g, '') + '"]'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 400);
   }
