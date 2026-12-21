@@ -742,6 +742,8 @@ function maintBlockHtml(car) {
   return `
     <div style="margin-top:12px"><b>صيانة أو إصلاح</b></div>
     <div class="muted">العداد عند الصيانة يُحسب تلقائياً: آخر عداد مسجل <b>${fmtNum(car.km)} كم</b></div>
+    <div class="muted">عداد الصيانة القادمة: ${autoNextSvc(car) !== null ? `<b>${fmtNum(autoNextSvc(car))} كم</b>` : 'غير محدد (أدخل آخر صيانة وفترتها في الإعدادات)'}</div>
+    <div class="muted">كم مضى بدون صيانة: ${(+car.lastSvcKm || 0) > 0 ? `<b>${fmtNum(Math.max(0, (+car.km || 0) - (+car.lastSvcKm || 0)))} كم</b>` : '—'}</div>
     <div class="row" style="align-items:flex-end">
       <label class="f"><span>النوع</span><select id="mKind-${id}" style="width:auto"><option value="صيانة">صيانة</option><option value="إصلاح">إصلاح</option></select></label>
       <label class="f"><span>العلة أو سبب الصيانة</span><input id="mReason-${id}"></label>
