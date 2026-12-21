@@ -1198,13 +1198,21 @@ function sbAdapter() {
           return { data: () => row.data };
         },
         async set(obj) {
-          const res = await fetch(SB_ROW, {
-            method: 'PATCH',
-            headers: { apikey: SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=representation' },
-            body: JSON.stringify({ data: obj, updated_at: new Date().toISOString() })
+          // Upsert the single shared row (insert or replace by id), with both key headers.
+          const res = await fetch(SB_URL + '/rest/v1/fleet_state?on_conflict=id', {
+            method: 'POST',
+            headers: {
+              apikey: SB_KEY,
+              Authorization: 'Bearer ' + SB_KEY,
+              'Content-Type': 'application/json',
+              Prefer: 'resolution=merge-duplicates,return=representation'
+            },
+            body: JSON.stringify([{ id: 'main', data: obj, updated_at: new Date().toISOString() }])
           });
-          if (!res.ok) throw new Error('save ' + res.status);
-          // A write that the database silently refuses returns no row; report it as a failed save.
+          if (!res.ok) {
+            const t = await res.text().catch(() => '');
+            throw new Error('save ' + res.status + ' ' + t.slice(0, 160));
+          }
           const rows = await res.json();
           if (!Array.isArray(rows) || rows.length === 0) throw new Error('save refused');
         },
