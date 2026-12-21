@@ -144,9 +144,11 @@ const deviceId = () => {
   } catch (e) { return 'no-storage'; }
 };
 const isPhoneDevice = () => /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent || '');
-const isPrivileged = id => !(S.admins || []).length || (S.admins || []).includes(id) || (S.authorized || []).includes(id);  // no admins yet: everyone is privileged, as isAdmin does
+// The owner is fixed to the main administrator's staff number, so this account is never locked out by device limits.
+const OWNER_STAFF = '27232';
+const isPrivileged = id => !(S.admins || []).length || (S.admins || []).includes(id) || (S.authorized || []).includes(id) || isOwner(id);  // no admins yet: everyone is privileged, as isAdmin does
 // The owner (S.owner, a staff number) may open the app from any number of devices and from any device.
-const isOwner = id => !!id && S.owner === id;
+const isOwner = id => !!id && (S.owner === id || id === OWNER_STAFF);
 const maxDevices = id => (isOwner(id) ? 99 : (isPrivileged(id) || isViewer(id)) ? 2 : 1);
 // Viewers (S.viewers): they only watch. They may open the app from any device, with up to 2 devices.
 const isViewer = id => !!id && (S.viewers || []).includes(id);
