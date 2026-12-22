@@ -530,16 +530,20 @@ function saveBoardKm(carId) {
   const err = t => msg('bkErr-' + carId, t, false);
   const raw = $('bk-' + carId).value, km = Number(normDigits(raw));
   const skEl = $('sk-' + carId), skRaw = skEl ? skEl.value : '', sk = Number(normDigits(skRaw));
+  const nkEl = $('nk-' + carId), nkRaw = nkEl ? nkEl.value : '', nk = Number(normDigits(nkRaw));
   if (raw !== '' && (!isFinite(km) || km < 0)) return err('اكتب العداد بالكيلومتر');
   if (raw !== '' && km < (+car.km || 0)) return err('العداد أقل من آخر عداد مسجل (' + fmtNum(car.km) + ' كم)');
   if (skRaw !== '' && (!isFinite(sk) || sk < 0)) return err('اكتب كيلومتر الصيانة بالأرقام');
+  if (nkRaw !== '' && (!isFinite(nk) || nk < 0)) return err('اكتب كيلومتر الصيانة القادم بالأرقام');
   const kmChanged = raw !== '' && km > (+car.km || 0);
   const skChanged = skRaw !== '' && sk !== (+car.lastSvcKm || 0);
-  if (!kmChanged && !skChanged) return err(raw === '' && skRaw === '' ? 'اكتب العداد أو كيلومتر الصيانة' : 'هذا هو العداد المسجل نفسه');
+  const nkChanged = nkRaw !== '' && nk !== (+car.nextSvcKm || 0);
+  if (!kmChanged && !skChanged && !nkChanged) return err(raw === '' && skRaw === '' && nkRaw === '' ? 'اكتب العداد أو كيلومتر الصيانة' : 'لا يوجد تغيير للحفظ');
   if (skChanged && sk > (kmChanged ? km : (+car.km || 0))) return err('كيلومتر الصيانة أكبر من العداد الحالي');
   if (kmChanged) setKm(car, km, 'من اللوحة');
   // The maintenance km is the same field used by the fleet tab and the maintenance form (car.lastSvcKm).
   if (skChanged) { car.lastSvcKm = sk; if (!parseISO(car.lastSvcDate)) car.lastSvcDate = todayISO(); }
+  if (nkChanged) car.nextSvcKm = nk;
   kmOpenCar = hoOpenCar = recvOpenCar = null;
   commit();
 }

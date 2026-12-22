@@ -734,6 +734,7 @@ function kmOnlyPanel(car) {
       <div class="shrink"><button class="btn" data-act="kmSave" data-car="${id}">حفظ العداد</button></div>
     </div>
     <div class="row" style="align-items:flex-end;margin-top:6px"><label class="f"><span>آخر كيلومتر صيانة</span><input type="number" min="0" inputmode="numeric" id="sk-${id}" value="${esc(car.lastSvcKm || '')}" style="width:150px"></label></div>
+    <div class="row" style="align-items:flex-end;margin-top:6px"><label class="f"><span>كيلومتر الصيانة القادم</span><input type="number" min="0" inputmode="numeric" id="nk-${id}" value="${esc(car.nextSvcKm || autoNextSvc(car) || '')}" style="width:150px"></label></div>
     <div class="err" id="bkErr-${id}"></div>
   </div>`;
 }
@@ -798,6 +799,7 @@ function carPanel(car, open) {
       <div class="shrink"><button class="btn" data-act="kmSave" data-car="${id}">حفظ العداد</button></div>
     </div>
     <div class="row" style="align-items:flex-end;margin-top:6px"><label class="f"><span>آخر كيلومتر صيانة</span><input type="number" min="0" inputmode="numeric" id="sk-${id}" value="${esc(car.lastSvcKm || '')}" style="width:150px"></label></div>
+    <div class="row" style="align-items:flex-end;margin-top:6px"><label class="f"><span>كيلومتر الصيانة القادم</span><input type="number" min="0" inputmode="numeric" id="nk-${id}" value="${esc(car.nextSvcKm || autoNextSvc(car) || '')}" style="width:150px"></label></div>
     ${maintBlockHtml(car)}
   </div>`;
 }
