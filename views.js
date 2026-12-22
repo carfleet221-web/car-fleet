@@ -87,6 +87,21 @@ function fillSbPeople() {
 
 function notifyOnce(items) {
   try {
+    if (nativeNotifOn()) {
+      if (!nativeNotifFlag()) return;
+      const key = 'fleet-notified-' + todayISO();
+      const done = JSON.parse(localStorage.getItem(key) || '[]');
+      const fresh = items.filter(x => done.indexOf(x.c.id) < 0);
+      if (!fresh.length) return;
+      const notifications = fresh.map((x, i) => {
+        let h = 0; for (const ch of String(x.c.id)) h = (h * 31 + ch.charCodeAt(0)) & 0x7fffffff;
+        return { id: h || (i + 1), title: 'صيانة سيارة: ' + x.c.name, body: x.st.status === 'over' ? 'تجاوزت موعد الصيانة' : 'قرب موعد الصيانة', schedule: { at: new Date(Date.now() + 1000 + i * 500) } };
+      });
+      Capacitor.Plugins.LocalNotifications.schedule({ notifications });
+      fresh.forEach(x => done.push(x.c.id));
+      localStorage.setItem(key, JSON.stringify(done));
+      return;
+    }
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     const key = 'fleet-notified-' + todayISO();
     const done = JSON.parse(localStorage.getItem(key) || '[]');
@@ -1171,6 +1186,7 @@ function renderDevices() {
 // Notifications are required: this phone must hold a push subscription before the app is used.
 let pushOK = false;
 async function checkPushOK() {
+  if (nativeNotifOn()) { pushOK = nativeNotifFlag(); renderNotifGate(); return; }
   try {
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window) || Notification.permission !== 'granted') {
       pushOK = false;

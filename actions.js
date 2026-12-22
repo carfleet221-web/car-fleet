@@ -1088,9 +1088,19 @@ async function notifOff() {
   checkPushOK();
 }
 
+// Inside the Android app (Capacitor) notifications use the phone's own notification system.
+const nativeNotifOn = () => !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.LocalNotifications);
+const nativeNotifFlag = () => { try { return localStorage.getItem('fleet-native-notif') === '1'; } catch (e) { return false; } };
 async function askNotif() {
   const me = currentEmp();
   if (!me) return msg('notifMsg', 'سجّل دخولك أولاً', false);
+  if (nativeNotifOn()) {
+    const r = await Capacitor.Plugins.LocalNotifications.requestPermissions();
+    if (r.display !== 'granted') return msg('notifMsg', 'لم تُسمح الإشعارات في الهاتف', false);
+    try { localStorage.setItem('fleet-native-notif', '1'); } catch (e) {}
+    pushOK = true; renderNotifGate();
+    return msg('notifMsg', 'تم تفعيل الإشعارات على هذا الجهاز', true);
+  }
   if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
     return msg('notifMsg', 'هذا المتصفح لا يدعم الإشعارات على الخلفية. على الآيفون أضف الصفحة إلى الشاشة الرئيسية أولاً.', false);
   }

@@ -21,13 +21,15 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/wrap/www" && cd "$RUNNER_TEMP/wrap"
           npm init -y > /dev/null
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/local-notifications@6
           cp -r "$GITHUB_WORKSPACE"/index.html "$GITHUB_WORKSPACE"/*.js "$GITHUB_WORKSPACE"/style.css \
              "$GITHUB_WORKSPACE"/manifest.json "$GITHUB_WORKSPACE"/icon.png \
              "$GITHUB_WORKSPACE"/icon-512.png "$GITHUB_WORKSPACE"/logo.png "$GITHUB_WORKSPACE"/logos www/
           printf '%s' '{"appId":"com.carfleet.section","appName":"تنظيم سيارات القسم","webDir":"www","server":{"url":"https://carfleet221-web.github.io/car-fleet/","cleartext":false}}' > capacitor.config.json
           npx cap add android
           npx cap sync android
+          # Android 13+ asks the user for permission to show notifications.
+          sed -i '0,/<application/s#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' android/app/src/main/AndroidManifest.xml
           # Launcher icon: the app logo instead of the default icon (old adaptive icon files removed so the PNGs are used).
           sudo apt-get install -y -q imagemagick > /dev/null
           RES="android/app/src/main/res"
