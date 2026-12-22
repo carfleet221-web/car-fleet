@@ -733,6 +733,7 @@ function kmOnlyPanel(car) {
       <label class="f"><span>إدخال الكيلومتر</span><input type="number" min="0" inputmode="numeric" id="bk-${id}" value="${esc(car.km || '')}" style="width:150px"></label>
       <div class="shrink"><button class="btn" data-act="kmSave" data-car="${id}">حفظ العداد</button></div>
     </div>
+    <div class="row" style="align-items:flex-end;margin-top:6px"><label class="f"><span>آخر كيلومتر صيانة</span><input type="number" min="0" inputmode="numeric" id="sk-${id}" value="${esc(car.lastSvcKm || '')}" style="width:150px"></label></div>
     <div class="err" id="bkErr-${id}"></div>
   </div>`;
 }
@@ -796,6 +797,7 @@ function carPanel(car, open) {
       <label class="f"><span>إدخال الكيلومتر</span><input type="number" min="0" inputmode="numeric" id="bk-${id}" value="${esc(car.km || '')}" style="width:150px"></label>
       <div class="shrink"><button class="btn" data-act="kmSave" data-car="${id}">حفظ العداد</button></div>
     </div>
+    <div class="row" style="align-items:flex-end;margin-top:6px"><label class="f"><span>آخر كيلومتر صيانة</span><input type="number" min="0" inputmode="numeric" id="sk-${id}" value="${esc(car.lastSvcKm || '')}" style="width:150px"></label></div>
     ${maintBlockHtml(car)}
   </div>`;
 }

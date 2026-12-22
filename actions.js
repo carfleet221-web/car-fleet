@@ -527,11 +527,19 @@ function setMember(gi, slot, name) {
 // The holder writes the odometer from the board; it is saved under the holder's name and the time.
 function saveBoardKm(carId) {
   const car = carById(carId); if (!car) return;
+  const err = t => msg('bkErr-' + carId, t, false);
   const raw = $('bk-' + carId).value, km = Number(normDigits(raw));
-  if (raw === '' || !isFinite(km) || km < 0) return msg('bkErr-' + carId, 'اكتب العداد بالكيلومتر', false);
-  if (km < (+car.km || 0)) return msg('bkErr-' + carId, 'العداد أقل من آخر عداد مسجل (' + fmtNum(car.km) + ' كم)', false);
-  if (km === (+car.km || 0)) return msg('bkErr-' + carId, 'هذا هو العداد المسجل نفسه', false);
-  setKm(car, km, 'من اللوحة');
+  const skEl = $('sk-' + carId), skRaw = skEl ? skEl.value : '', sk = Number(normDigits(skRaw));
+  if (raw !== '' && (!isFinite(km) || km < 0)) return err('اكتب العداد بالكيلومتر');
+  if (raw !== '' && km < (+car.km || 0)) return err('العداد أقل من آخر عداد مسجل (' + fmtNum(car.km) + ' كم)');
+  if (skRaw !== '' && (!isFinite(sk) || sk < 0)) return err('اكتب كيلومتر الصيانة بالأرقام');
+  const kmChanged = raw !== '' && km > (+car.km || 0);
+  const skChanged = skRaw !== '' && sk !== (+car.lastSvcKm || 0);
+  if (!kmChanged && !skChanged) return err(raw === '' && skRaw === '' ? 'اكتب العداد أو كيلومتر الصيانة' : 'هذا هو العداد المسجل نفسه');
+  if (skChanged && sk > (kmChanged ? km : (+car.km || 0))) return err('كيلومتر الصيانة أكبر من العداد الحالي');
+  if (kmChanged) setKm(car, km, 'من اللوحة');
+  // The maintenance km is the same field used by the fleet tab and the maintenance form (car.lastSvcKm).
+  if (skChanged) { car.lastSvcKm = sk; if (!parseISO(car.lastSvcDate)) car.lastSvcDate = todayISO(); }
   kmOpenCar = hoOpenCar = recvOpenCar = null;
   commit();
 }
