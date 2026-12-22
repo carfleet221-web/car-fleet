@@ -1084,7 +1084,8 @@ const notMineKey = id => 'fleet-notmine-' + todayISO() + '-' + currentName() + '
 function notMineToday(id) { try { return localStorage.getItem(notMineKey(id)) === '1'; } catch (e) { return false; } }
 
 // The next maintenance km is calculated from the last maintenance km plus the interval, once that last one is recorded.
-function autoNextSvc(c) { const last = +c.lastSvcKm || 0, iv = +c.intervalKm || 0; return last > 0 && iv > 0 ? last + iv : null; }
+// The next maintenance km: the value typed or saved in the km panel, else last maintenance km plus the interval.
+function autoNextSvc(c) { if ((+c.nextSvcKm || 0) > 0) return +c.nextSvcKm; const last = +c.lastSvcKm || 0, iv = +c.intervalKm || 0; return last > 0 && iv > 0 ? last + iv : null; }
 
 // A person who has no car right now can dismiss the gate for today (stored on this device).
 const noCarKey = () => 'fleet-nocar-' + todayISO() + '-' + currentName();

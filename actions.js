@@ -222,7 +222,7 @@ function recordService(carId, pre = '') {
   if (!person) { msg(errId, 'اكتب اسم الشخص الذي قام بالصيانة', false); return; }
   if (!confirm('تثبيت إتمام الصيانة لـ ' + car.name + ' بتاريخ ' + d + ' وعداد ' + fmtNum(km) + ' كم؟')) return;
   const prev = { lastSvcKm: car.lastSvcKm, lastSvcDate: car.lastSvcDate, maintDate: car.maintDate };
-  car.lastSvcKm = km; car.lastSvcDate = d;
+  car.lastSvcKm = km; car.lastSvcDate = d; car.nextSvcKm = null;
   car.maintDate = '';  // a finished service starts a new cycle, counted from this date and odometer
   if (km > (+car.km || 0)) setKm(car, km, 'صيانة');
   S.svc.push({ id: uid(), carId, date: d, km, person, byEmp: currentEmp(), prev });
@@ -542,7 +542,7 @@ function saveBoardKm(carId) {
   if (skChanged && sk > (kmChanged ? km : (+car.km || 0))) return err('كيلومتر الصيانة أكبر من العداد الحالي');
   if (kmChanged) setKm(car, km, 'من اللوحة');
   // The maintenance km is the same field used by the fleet tab and the maintenance form (car.lastSvcKm).
-  if (skChanged) { car.lastSvcKm = sk; if (!parseISO(car.lastSvcDate)) car.lastSvcDate = todayISO(); }
+  if (skChanged) { car.lastSvcKm = sk; car.nextSvcKm = null; if (!parseISO(car.lastSvcDate)) car.lastSvcDate = todayISO(); }
   if (nkChanged) car.nextSvcKm = nk;
   kmOpenCar = hoOpenCar = recvOpenCar = null;
   commit();
@@ -567,7 +567,7 @@ function saveMaint(carId) {
   if (!confirm('تثبيت ' + kind + ' لـ ' + car.name + ' بتاريخ ' + d + ' وعداد ' + fmtNum(km) + ' كم؟')) return;
   const prev = { lastSvcKm: car.lastSvcKm, lastSvcDate: car.lastSvcDate, maintDate: car.maintDate };
   if (km > (+car.km || 0)) setKm(car, km, 'صيانة');
-  if (kind === 'صيانة') { car.lastSvcKm = km; car.lastSvcDate = d; car.maintDate = ''; }
+  if (kind === 'صيانة') { car.lastSvcKm = km; car.lastSvcDate = d; car.maintDate = ''; car.nextSvcKm = null; }
   S.svc.push({ id: uid(), carId, date: d, km, person: who, byEmp: currentEmp(), kind, reason, prev });
   kmOpenCar = hoOpenCar = maintOpenCar = null;
   boardNote = 'سُجّل ' + kind + ' لـ ' + car.name + ' باسم ' + who;
