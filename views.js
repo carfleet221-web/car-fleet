@@ -958,6 +958,7 @@ function carBlock(car, mine) {
     ? `<button class="btn light sm" data-act="kmOpen" data-car="${esc(car.id)}">${kmOpenCar === car.id ? 'إخفاء' : 'إدخال الكيلومتر'}</button>`
       + `<button class="btn light sm" data-act="maintOpen" data-car="${esc(car.id)}">${maintOpenCar === car.id ? 'إخفاء الصيانة' : 'صيانة أو إصلاح'}</button>`
       + (canRecv ? `<button class="btn sm" data-act="recvOpen" data-car="${esc(car.id)}">استلام</button>` : `<button class="btn sm" ${dis}>استلام</button>`)
+      + (!!open && isAuthorized() ? `<button class="btn light sm" data-act="emptyCar" data-car="${esc(car.id)}" title="للمسؤول والمصرح لهم: إنهاء حيازة السيارة الحالية">تفريغ السيارة</button>` : '')
       + (pendingNow ? `<button class="btn light sm" data-act="hoCancel" data-car="${esc(car.id)}">إلغاء التسليم</button>`
         : canHo ? `<button class="btn sm" data-act="hoOpen" data-car="${esc(car.id)}">${hoOpenCar === car.id ? 'إخفاء التسليم' : 'تسليم'}</button>` : `<button class="btn sm" ${dis}>تسليم</button>`)
     : '';

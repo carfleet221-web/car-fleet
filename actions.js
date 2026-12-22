@@ -1358,6 +1358,7 @@ document.addEventListener('click', e => {
     case 'recvOpen': kmOpenCar = hoOpenCar = null; recvOpenCar = recvOpenCar === b.dataset.car ? null : b.dataset.car; renderBoard(); break;
     case 'hoConfirm': confirmHandover(b.dataset.car); break;
     case 'hoCancel': cancelHandover(b.dataset.car); break;
+    case 'emptyCar': emptyCar(b.dataset.car); break;
     case 'hoAny': { const el = $('hoName-' + b.dataset.car); handoverCar(b.dataset.car, el ? el.value.trim() : ''); break; }
     case 'recvFrom': receiveFrom(b.dataset.car); break;
     case 'recv': receiveCar(b.dataset.car); break;
@@ -1500,4 +1501,16 @@ async function refreshApp() {
     await fetch(location.href.split('?')[0], { cache: 'reload' }).catch(() => {});
   } catch (e) {}
   location.reload();
+}
+
+// Admins and authorized people empty a car that someone holds: the current custody ends now, with the car's latest odometer.
+function emptyCar(carId) {
+  const car = carById(carId); if (!car) return;
+  if (!isAuthorized()) return alert('هذا الخيار للمسؤول والمصرح لهم فقط');
+  const open = S.logs.find(l => l.carId === carId && !l.retAt);
+  if (!open) return;
+  if (!confirm('تفريغ ' + car.name + ' من ' + open.person + ' وإنهاء حيازته الآن؟')) return;
+  open.retAt = nowLocal(); open.retKm = +car.km || 0; open.retBy = currentEmp(); open.pending = null; open.emptiedBy = currentName();
+  boardNote = 'فُرّغت ' + car.name + ' من ' + open.person;
+  commit();
 }
