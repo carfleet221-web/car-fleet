@@ -1483,3 +1483,17 @@ function exportBook(keys, fileName) {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   msg('xlsxMsg', 'تم تجهيز الملف: ' + fileName, true);
 }
+
+// Refresh button: downloads the newest copies of the app files (bypassing the cache), then reloads the page.
+// The shared data is read again on load, so it is current too. Saved changes are already stored.
+async function refreshApp() {
+  const btn = $('refreshBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'جارٍ التحديث…'; }
+  try {
+    const urls = Array.from(document.querySelectorAll('script[src], link[rel="stylesheet"]'))
+      .map(el => el.src || el.href).filter(u => u && u.indexOf(location.origin) === 0);
+    await Promise.all(urls.map(u => fetch(u, { cache: 'reload' }).catch(() => {})));
+    await fetch(location.href.split('?')[0], { cache: 'reload' }).catch(() => {});
+  } catch (e) {}
+  location.reload();
+}
