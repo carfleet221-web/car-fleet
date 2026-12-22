@@ -149,11 +149,11 @@ const OWNER_STAFF = '27232';
 const isPrivileged = id => isOwner(id) || (S.authorized || []).includes(id);  // the owner and the authorized people  // no admins yet: everyone is privileged, as isAdmin does
 // The owner (S.owner, a staff number) may open the app from any number of devices and from any device.
 const isOwner = id => !!id && (S.owner === id || id === OWNER_STAFF);
-// Owner: unlimited. Authorized people: 2 devices. Everyone else: 1 device.
-const maxDevices = id => (isOwner(id) ? Infinity : (S.authorized || []).includes(id) ? 2 : 1);
+// Owner: unlimited. Everyone else: 2 devices (phone and computer).
+const maxDevices = id => (isOwner(id) ? Infinity : 2);
 // Viewers (S.viewers): they only watch. They may open the app from any device, with up to 2 devices.
 const isViewer = id => !!id && (S.viewers || []).includes(id);
-const allowedHere = id => isOwner(id) || isPrivileged(id) || isViewer(id) || isPhoneDevice();
+const allowedHere = id => !!id;  // every person may open the app from a phone or a computer, within the device limit
 const myDevices = id => ((S.devices || {})[id] || []);
 const deviceRegistered = id => myDevices(id).includes(deviceId());
 const currentEmp = () => {
