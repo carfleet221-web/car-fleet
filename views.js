@@ -644,7 +644,7 @@ function renderWho() {
   $('whoami').innerHTML = name ? `مسجّل: ${esc(name)} <button class="btn light sm" data-act="logout">تغيير</button>` : '';
   $('gate').style.display = name ? 'none' : 'flex';
   const ai = $('autinInput');
-  if (ai && !name && !ai.value) { try { ai.value = localStorage.getItem('fleet-autin') || ''; } catch (e) {} }
+  if (ai && !name && !ai.value) { try { const sv = localStorage.getItem('fleet-autin') || ''; if (/^\d+$/.test(sv)) ai.value = sv; } catch (e) {} }
   if (name && !$('lPerson').value.trim()) $('lPerson').value = name;
 }
 

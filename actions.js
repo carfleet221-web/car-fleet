@@ -832,28 +832,32 @@ const staffByAutin = a => {
   return name ? { name, no: (S.empIds || {})[name] || '' } : null;
 };
 async function login() {
-  const autin = $('autinInput').value.trim();
+  // Sign-in uses the staff number. The Autin ID stays in the background, only to check the password.
+  const typedNo = normDigits($('autinInput').value).trim();
   const pw = $('pwInput').value;
-  if (!autin) return msg('gateMsg', 'اكتب اسم الدخول', false);
-  const st = staffByAutin(autin);
-  if (!st || !st.no) return msg('gateMsg', 'اسم الدخول غير موجود في قائمة القسم، راجع المسؤول', false);
+  if (!typedNo) return msg('gateMsg', 'اكتب الرقم الوظيفي', false);
+  const nm = Object.keys(S.empIds || {}).find(n => String((S.empIds || {})[n]) === typedNo);
+  if (!nm) return msg('gateMsg', 'الرقم الوظيفي غير موجود في قائمة القسم، راجع المسؤول', false);
+  const st = { name: nm, no: typedNo };
+  const autin = autinOf(nm);
   // Ordinary staff sign in with the staff number only. Owner and authorized people also need a password.
   const priv = isOwner(st.no) || (S.authorized || []).includes(st.no);
   if (!priv) {
-    try { localStorage.setItem(AUTIN_KEY, autin); } catch (e) {}
+    try { localStorage.setItem(AUTIN_KEY, typedNo); } catch (e) {}
     $('pwInput').value = '';
     return enterAs(st.no);
   }
   // Owner and authorized people type the password once per device; after that this device opens directly.
   if (devicePwTrusted(st.no) && !pw) {
-    try { localStorage.setItem(AUTIN_KEY, autin); } catch (e) {}
+    try { localStorage.setItem(AUTIN_KEY, typedNo); } catch (e) {}
     return enterAs(st.no);
   }
+  if (!autin) return msg('gateMsg', 'لا يوجد Autin ID لهذا الشخص، راجع المسؤول', false);
   if (!pw) return msg('gateMsg', 'اكتب كلمة المرور', false);
   const stored = (S.pw || {})[st.no] || devicePwGet(st.no);
   const ok = stored ? (await pwHash(autin, pw)) === stored : pw === String(st.no);
   if (!ok) return msg('gateMsg', 'كلمة المرور غير صحيحة', false);
-  try { localStorage.setItem(AUTIN_KEY, autin); } catch (e) {}
+  try { localStorage.setItem(AUTIN_KEY, typedNo); } catch (e) {}
   $('pwInput').value = '';
   devicePwTrustSet(st.no);
   if (stored && (S.pwMustChange || {})[st.no]) {
