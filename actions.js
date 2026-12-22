@@ -844,12 +844,18 @@ async function login() {
     $('pwInput').value = '';
     return enterAs(st.no);
   }
+  // Owner and authorized people type the password once per device; after that this device opens directly.
+  if (devicePwTrusted(st.no) && !pw) {
+    try { localStorage.setItem(AUTIN_KEY, autin); } catch (e) {}
+    return enterAs(st.no);
+  }
   if (!pw) return msg('gateMsg', 'اكتب كلمة المرور', false);
   const stored = (S.pw || {})[st.no] || devicePwGet(st.no);
   const ok = stored ? (await pwHash(autin, pw)) === stored : pw === String(st.no);
   if (!ok) return msg('gateMsg', 'كلمة المرور غير صحيحة', false);
   try { localStorage.setItem(AUTIN_KEY, autin); } catch (e) {}
   $('pwInput').value = '';
+  devicePwTrustSet(st.no);
   if (stored && (S.pwMustChange || {})[st.no]) {
     pendingFirst = { no: st.no, autin };
     $('pwNewBox').style.display = '';
@@ -867,6 +873,10 @@ const PWCACHE_KEY = 'fleet-pwcache';
 function devicePwMap() { try { return JSON.parse(localStorage.getItem(PWCACHE_KEY) || '{}'); } catch (e) { return {}; } }
 function devicePwGet(no) { return devicePwMap()[no] || null; }
 function devicePwSet(no, hash) { try { const m = devicePwMap(); m[no] = hash; localStorage.setItem(PWCACHE_KEY, JSON.stringify(m)); } catch (e) {} }
+// Remembers on this device that the owner or an authorized person already signed in with the password.
+const PWTRUST_KEY = 'fleet-pwtrust';
+function devicePwTrusted(no) { try { return (JSON.parse(localStorage.getItem(PWTRUST_KEY) || '[]')).includes(String(no)); } catch (e) { return false; } }
+function devicePwTrustSet(no) { try { const a = JSON.parse(localStorage.getItem(PWTRUST_KEY) || '[]'); if (!a.includes(String(no))) a.push(String(no)); localStorage.setItem(PWTRUST_KEY, JSON.stringify(a)); } catch (e) {} }
 // Saves a new password after checking it; returns true when it was saved.
 async function savePw(autin, no, p1, p2, box) {
   if (p1.length < 6) { msg(box, 'كلمة المرور 6 أحرف على الأقل', false); return false; }
@@ -884,6 +894,7 @@ async function firstPwSet() {
   if (!ok) return;
   $('newPw').value = ''; $('newPw2').value = '';
   const no = pendingFirst.no; pendingFirst = null;
+  devicePwTrustSet(no);
   $('pwNewBox').style.display = 'none';
   enterAs(no);
 }
