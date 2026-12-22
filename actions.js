@@ -834,9 +834,17 @@ const staffByAutin = a => {
 async function login() {
   const autin = $('autinInput').value.trim();
   const pw = $('pwInput').value;
-  if (!autin || !pw) return msg('gateMsg', 'اكتب اسم الدخول وكلمة المرور', false);
+  if (!autin) return msg('gateMsg', 'اكتب اسم الدخول', false);
   const st = staffByAutin(autin);
   if (!st || !st.no) return msg('gateMsg', 'اسم الدخول غير موجود في قائمة القسم، راجع المسؤول', false);
+  // Ordinary staff sign in with the staff number only. Owner and authorized people also need a password.
+  const priv = isOwner(st.no) || (S.authorized || []).includes(st.no);
+  if (!priv) {
+    try { localStorage.setItem(AUTIN_KEY, autin); } catch (e) {}
+    $('pwInput').value = '';
+    return enterAs(st.no);
+  }
+  if (!pw) return msg('gateMsg', 'اكتب كلمة المرور', false);
   const stored = (S.pw || {})[st.no] || devicePwGet(st.no);
   const ok = stored ? (await pwHash(autin, pw)) === stored : pw === String(st.no);
   if (!ok) return msg('gateMsg', 'كلمة المرور غير صحيحة', false);
