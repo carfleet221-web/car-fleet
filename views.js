@@ -875,7 +875,7 @@ function carBlock(car, mine) {
   const holder = open
     ? `<div class="holder-line">المستلم: <b>${open.person.split(/\s*[+&]\s*/).map(x => pn(x, shortName(x))).join(' + ')}</b></div>`
     + (open.pending ? `<div class="cc-line" style="color:#b45309">بانتظار تأكيد ${esc(shortName(open.pending.to))}</div>` : '')
-    + (!open.pending && !holdsCar(open) && !(holderFromOwnGroup(car, open) && !open.duty) ? `<div class="cc-line" style="color:#b91c1c;font-weight:700">السيارة في عهدة ${esc(open.person)}، يحتاج تسليمها للقسم أو لشخص معين</div>` : '')
+    + (!open.pending && !holdsCar(open) && !holderFromOwnGroup(car, open) ? `<div class="cc-line" style="color:#b91c1c;font-weight:700">السيارة في عهدة ${esc(open.person)}، يحتاج تسليمها للقسم أو لشخص معين</div>` : '')
     : '<div class="holder-line" style="color:#b91c1c;font-weight:700">متاحة في المكتب، غير مستلمة حالياً</div>';
   // Today's Packup people from this car's group (roster names are matched by first name).
   const grpNames = groupArrNow(car).map(n => shortName(n));
