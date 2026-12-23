@@ -1518,7 +1518,7 @@ function emptyCar(carId) {
   if (!isAuthorized()) return alert('هذا الخيار للمسؤول والمصرح لهم فقط');
   const open = S.logs.find(l => l.carId === carId && !l.retAt);
   if (!open) return;
-  if (!confirm('تفريغ ' + car.name + ' من ' + open.person + ' وإنهاء حيازته الآن؟')) return;
+  if (!askTwice('تفريغ ' + car.name + ' من مستلمها ' + open.person + ' وإنهاء حيازته الآن؟')) return;
   open.retAt = nowLocal(); open.retKm = +car.km || 0; open.retBy = currentEmp(); open.pending = null; open.emptiedBy = currentName();
   boardNote = 'فُرّغت ' + car.name + ' من ' + open.person;
   commit();
