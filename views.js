@@ -857,6 +857,12 @@ function dutyFor(car, date) {
   return solo ? { id: 'solo-' + car.id, date, person: solo, carId: car.id, kind: 'standby', virtual: true } : null;
 }
 // Standby (S) or Packup (P); rows saved before this change count as standby.
+// The person's roster row for today (Standby or Packup, taken from the duty table). A Standby row wins when he has one.
+function rosterRowOf(person) {
+  const who = shortName(person);
+  const rows = (S.roster || []).filter(r => r.date === todayISO() && shortName(r.person) === who);
+  return rows.find(r => r.kind !== 'packup') || rows[0] || null;
+}
 const rosterKind = r => { const p = !!r && r.kind === 'packup'; return `<span style="color:${p ? '#c2410c' : '#1d4ed8'};font-weight:700">${p ? 'Packup' : 'Standby'}</span>`; };
 
 // One car as the board shows it: photo, name, the maintenance light with its progress bar, the holder, and the odometer status.
@@ -938,7 +944,7 @@ function carBlock(car, mine) {
     const hold = holderOfSb(car), plan = dutyFor(car, todayISO());
     const notHere = !!plan && (!hold || shortName(hold.person) !== shortName(plan.person));
     const dutyShown = notHere
-      ? `<b>${pn(plan.person, dutyName(plan.person))} (${rosterKind({ kind: 'standby' })})</b> <span style="color:#b91c1c;font-weight:700">— السيارة الآن ${hold ? 'مع ' + pn(hold.person, dutyName(hold.person)) : 'غير مستلمة من أحد'}</span>`
+      ? `<b>${pn(plan.person, dutyName(plan.person))} (${rosterKind(rosterRowOf(plan.person) || plan)})</b> <span style="color:#b91c1c;font-weight:700">— السيارة الآن ${hold ? 'مع ' + pn(hold.person, dutyName(hold.person)) : 'غير مستلمة من أحد'}</span>`
       : `<b>${holderText(hold)}</b>`;
     dutyLine = `<div class="duty-line">المناوب اليوم: ${dutyShown}</div>` +
       `<div class="cc-line muted">الفريق: ${grp.length} أفراد</div>`;
