@@ -746,7 +746,7 @@ function handoverConfirmPanel(car, open) {
     <div><b>تسليم من ${esc(open.person)}</b> بعداد ${fmtNum(open.pending.km)} كم</div>
     <div class="row" style="align-items:flex-end">
       <label class="f"><span>عداد الاستلام الآن (كم)</span><input type="number" min="0" inputmode="numeric" id="bk-${id}" style="width:150px"></label>
-      <div class="shrink"><button class="btn" data-act="hoConfirm" data-car="${id}">تأكيد الاستلام</button></div>
+      <div class="shrink"><button class="btn" data-act="hoConfirm" data-car="${id}">استلمت السيارة</button></div>
     </div>
     <div class="err" id="bkErr-${id}"></div>
   </div>`;
@@ -870,6 +870,7 @@ function carBlock(car, mine) {
   const holder = open
     ? `<div class="holder-line">المستلم: <b>${open.person.split(/\s*[+&]\s*/).map(x => pn(x, shortName(x))).join(' + ')}</b></div>`
     + (open.pending ? `<div class="cc-line" style="color:#b45309">بانتظار تأكيد ${esc(shortName(open.pending.to))}</div>` : '')
+    + (!open.pending && !holdsCar(open) ? `<div class="cc-line" style="color:#b91c1c;font-weight:700">السيارة في عهدة ${esc(open.person)}، يحتاج تسليمها للقسم أو لشخص معين</div>` : '')
     : '<div class="holder-line" style="color:#b91c1c;font-weight:700">متاحة في المكتب، غير مستلمة حالياً</div>';
   // Today's Packup people from this car's group (roster names are matched by first name).
   const grpNames = groupArrNow(car).map(n => shortName(n));
@@ -922,7 +923,7 @@ function carBlock(car, mine) {
     : '<div class="cc-line" style="color:#c62828;font-weight:bold">لم يُكتب عداد هذا الشهر</div>');
   const toConfirm = !!open && !!open.pending && open.pending.to === currentName();
   const iHold = !!open && holdsCar(open), pendingNow = iHold && !!open.pending;
-  const canRecv = !!currentName() && !iHold && !toConfirm && (!open || car.type === 'PM');
+  const canRecv = !!currentName() && !iHold && !toConfirm && !open;  // a car held by someone must be handed over first
   const canHo = !!currentName() && iHold && !pendingNow;
   const kmForm = toConfirm ? handoverConfirmPanel(car, open) : (canHo && hoOpenCar === car.id ? handoverPanel(car, open) : (canRecv && recvOpenCar === car.id ? recvPanel(car, open) : (maintOpenCar === car.id ? maintPanel(car) : (kmOpenCar !== car.id ? '' : (mine ? carPanel(car, open) : kmOnlyPanel(car))))));
   let dutyLine = '';
