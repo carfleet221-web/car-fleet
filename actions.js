@@ -538,6 +538,15 @@ function saveBoardKm(carId) {
   const kmChanged = raw !== '' && km > (+car.km || 0);
   const skChanged = skRaw !== '' && sk !== (+car.lastSvcKm || 0);
   const nkChanged = nkRaw !== '' && nk !== (+car.nextSvcKm || 0);
+  // The same reading as the last one: confirming it still records this month's reading.
+  if (raw !== '' && !kmChanged && !skChanged && !nkChanged && km === (+car.km || 0)) {
+    if (!Array.isArray(S.kmLog)) S.kmLog = [];
+    S.kmLog.push({ id: uid(), carId: car.id, km, how: 'من اللوحة', by: currentName() || '—', byEmp: currentEmp(), at: nowLocal() });
+    car.kmBy = currentName() || '—'; car.kmAt = nowLocal();
+    kmOpenCar = hoOpenCar = recvOpenCar = null;
+    commit();
+    return;
+  }
   if (!kmChanged && !skChanged && !nkChanged) return err(raw === '' && skRaw === '' && nkRaw === '' ? 'اكتب العداد أو كيلومتر الصيانة' : 'لا يوجد تغيير للحفظ');
   if (skChanged && sk > (kmChanged ? km : (+car.km || 0))) return err('كيلومتر الصيانة أكبر من العداد الحالي');
   if (kmChanged) setKm(car, km, 'من اللوحة');
