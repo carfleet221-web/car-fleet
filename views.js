@@ -863,6 +863,11 @@ const rosterKind = r => { const p = !!r && r.kind === 'packup'; return `<span st
 // Fuel companies for the fuel card (the name is shown as a coloured badge).
 const FUEL_COS = ['شل', 'المها', 'نفط عمان', 'أخرى'];
 const FUEL_COLORS = { 'شل': '#dd1d21', 'المها': '#1b6e3b', 'نفط عمان': '#0b4f9c', 'أخرى': '#555' };
+// True when the holder belongs to the car's own group (PM group or Standby group).
+function holderFromOwnGroup(car, open) {
+  const own = groupArrNow(car).map(n => shortName(n));
+  return String(open.person || '').split(/\s*[+&]\s*/).map(x => shortName(x.trim())).some(n => own.includes(n));
+}
 function carBlock(car, mine) {
   const L = carLight(car, car.km);
   const left = L.left >= 0 ? 'المتبقي ' + fmtNum(L.left) + ' كم' : 'تجاوزت الفترة بـ ' + fmtNum(-L.left) + ' كم';
@@ -870,7 +875,7 @@ function carBlock(car, mine) {
   const holder = open
     ? `<div class="holder-line">المستلم: <b>${open.person.split(/\s*[+&]\s*/).map(x => pn(x, shortName(x))).join(' + ')}</b></div>`
     + (open.pending ? `<div class="cc-line" style="color:#b45309">بانتظار تأكيد ${esc(shortName(open.pending.to))}</div>` : '')
-    + (!open.pending && !holdsCar(open) ? `<div class="cc-line" style="color:#b91c1c;font-weight:700">السيارة في عهدة ${esc(open.person)}، يحتاج تسليمها للقسم أو لشخص معين</div>` : '')
+    + (!open.pending && !holdsCar(open) && !(holderFromOwnGroup(car, open) && !open.duty) ? `<div class="cc-line" style="color:#b91c1c;font-weight:700">السيارة في عهدة ${esc(open.person)}، يحتاج تسليمها للقسم أو لشخص معين</div>` : '')
     : '<div class="holder-line" style="color:#b91c1c;font-weight:700">متاحة في المكتب، غير مستلمة حالياً</div>';
   // Today's Packup people from this car's group (roster names are matched by first name).
   const grpNames = groupArrNow(car).map(n => shortName(n));
