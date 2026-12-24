@@ -157,12 +157,15 @@ function renderAlerts() {
   $('alerts').innerHTML = `<div class="banner ${level}"><strong>تنبيهات الصيانة (${items.length})</strong>` +
     items.map(x => {
       const s = x.st;
+      const col = colorAt(S.cars.indexOf(x.c));
       const txt = s.status === 'over'
         ? 'تجاوزت موعد الصيانة، يجب إجراؤها الآن'
-        : `موعدها ${fmtDate(s.nextDate)} (بعد ${fmtNum(s.daysLeft)} يوم، ${s.reason === 'km' ? 'بسبب العداد' : 'بسبب المدة'})`;
-      return `<div style="margin-top:6px"><strong>${esc(x.c.name)}</strong>: ${txt}` +
-        `<div>المجموعة: ${esc(groupNow(x.c))} · المستخدم الآن: ${esc(userNow(x.c))}</div>` +
-        `<div>المتبقي للصيانة: ${fmtNum(Math.max(0, s.kmLeft))} كم أو ${fmtNum(Math.max(0, s.daysLeft))} يوم</div></div>`;
+        : `موعدها ${fmtDate(s.nextDate)} (بعد ${fmtNum(s.daysLeft)} يوم)`;
+      const open = S.logs.find(l => l.carId === x.c.id && !l.retAt);
+      const holder = open ? open.person.split(/\s*[+&]\s*/).map(n => shortName(n)).join(' + ') : 'لا أحد، السيارة في الموقف';
+      return `<div style="margin-top:8px;padding:6px 10px;background:#fff;border-radius:8px;border-right:5px solid ${col}">` +
+        `<div><b style="color:${col}">${esc(x.c.name)}</b> <span style="color:#8b0000;font-weight:700">${txt}</span></div>` +
+        `<div style="color:#8b0000">المستخدم الآن: ${esc(holder)}</div></div>`;
     }).join('') + '</div>';
   notifyOnce(items);
 }
