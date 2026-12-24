@@ -1525,18 +1525,13 @@ function emptyCar(carId) {
   commit();
 }
 
-// Car report: every car with its group, ownership expiry date and days left, saved as a CSV file that Excel opens.
+// Car report: type, car number, ownership expiry date (nearest first) and the section the car belongs to.
+// Saved as CSV with ";" separators, which Excel in Arabic reads into separate columns.
 function exportCarReport() {
-  const esc2 = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-  const today = new Date();
-  const rows = S.cars.map(c => {
-    const exp = c.docExpiry ? parseISO(c.docExpiry) : null;
-    const days = exp ? daysBetween(today, exp) : null;
-    const status = !exp ? 'غير مسجل' : days < 0 ? 'منتهية' : days <= 30 ? 'تنتهي خلال 30 يوماً' : days <= 60 ? 'قاربت الانتهاء' : 'صالحة';
-    return { name: c.name || '', type: c.type === 'PM' ? 'PM' : 'Standby', group: (c.type === 'PM' ? groupArrNow(c) : (S.sbGroups || {})[c.id] || []).join(' + '), expiry: c.docExpiry || '', days: days == null ? '' : days, status, km: c.km || 0 };
-  }).sort((a, b) => (a.expiry || '9999').localeCompare(b.expiry || '9999'));
-  const head = ['السيارة', 'النوع', 'المجموعة', 'تاريخ انتهاء الملكية', 'الأيام المتبقية', 'الحالة', 'العداد (كم)'];
-  const lines = [head.map(esc2).join(',')].concat(rows.map(r => [r.name, r.type, r.group, r.expiry, r.days, r.status, r.km].map(esc2).join(',')));
+  const cell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const rows = S.cars.slice().sort((x, y) => (x.docExpiry || '9999-99-99').localeCompare(y.docExpiry || '9999-99-99'));
+  const lines = [['نوع السيارة', 'رقم السيارة', 'تاريخ انتهاء الملكية', 'القسم'].map(cell).join(';')]
+    .concat(rows.map(c => [c.type === 'PM' ? 'PM' : 'Standby', c.name || '', c.docExpiry || '', c.section || 'بدون قسم'].map(cell).join(';')));
   const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a2 = document.createElement('a');
   a2.href = URL.createObjectURL(blob);
