@@ -1110,7 +1110,7 @@ function renderMonthGate() {
   const gate = $('mgate');
   if (!gate) return;
   const cars = gateCars();
-  const required = !!currentName() && cars.length > 0 && !noCarToday();
+  const required = !!currentName() && cars.length > 0 && !noCarToday() && !monthGateSnoozed;
   const open = !!currentName() && (required || monthGateOpen);
   gate.style.display = open ? 'flex' : 'none';
   const closeBtn = $('mgateClose');

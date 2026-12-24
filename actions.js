@@ -1375,6 +1375,7 @@ document.addEventListener('click', e => {
     case 'picClose': $('picView').style.display = 'none'; break;
     case 'openMonthGate': monthGateOpen = true; renderAll(); break;
     case 'closeMonthGate': monthGateOpen = false; renderAll(); break;
+    case 'laterMonthGate': monthGateSnoozed = true; monthGateOpen = false; renderAll(); break;
     case 'notifToggle': if (pushOK) notifOff(); else askNotif().then(() => checkPushOK()); break;
     case 'enableNotif': askNotif().then(() => checkPushOK()); break;
     case 'hoSectionGate': copyGateKm(b.dataset.car); handoverToSection(b.dataset.car); break;
@@ -1543,3 +1544,5 @@ function exportCarReport() {
   document.body.appendChild(a2); a2.click(); a2.remove();
 }
 
+// 'فيما بعد': hides the month readings window until the page is reloaded.
+let monthGateSnoozed = false;
