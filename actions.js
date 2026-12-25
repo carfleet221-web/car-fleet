@@ -1199,9 +1199,14 @@ function saveDb() {
   }
   const j = JSON.stringify(S);
   lastJson = j;
+  // Keep this copy as "not yet shared" until the shared row accepts it, so a reload cannot erase it.
+  try { localStorage.setItem(PENDING_KEY, j); } catch (e) {}
   Promise.resolve()
     .then(() => dbDoc.set(JSON.parse(j)))
-    .then(() => setSync('محفوظ ومشترك مع الفريق'))
+    .then(() => {
+      if (localStorage.getItem(PENDING_KEY) === j) localStorage.removeItem(PENDING_KEY);
+      setSync('محفوظ ومشترك مع الفريق');
+    })
     .catch(() => {
       setSync('تعذّر الحفظ المشترك، والنسخة محفوظة على هذا الجهاز');
       setTimeout(() => { if (lastJson === j) saveDb(); }, 8000);  // retry the same copy until it reaches the shared row
@@ -1220,6 +1225,8 @@ function unwrap(snap) {
 const SB_URL = 'https://gbeeniqvystsbkbuslmr.supabase.co';
 const SB_KEY = 'sb_publishable_CCDUE26ku6YT8ykNjMSiHg_b6h-5eD0';
 const SB_ROW = SB_URL + '/rest/v1/fleet_state?id=eq.main';
+// Local copy of changes that have not reached the shared row yet.
+const PENDING_KEY = 'fleet-pending';
 
 // Gives the same small interface the page used before: doc().get(), doc().set(data) and doc().onSnapshot(callback).
 function sbAdapter() {
@@ -1278,7 +1285,16 @@ async function initDb() {
     dbDoc = ns.doc(DB_PATH);
     setSync('محفوظ ومشترك مع الفريق');
     const remote = unwrap(await dbDoc.get());
-    if (remote && remote.cars) {
+    const pending = localStorage.getItem(PENDING_KEY);
+    if (pending) {
+      // Unsent changes from the last visit win over the old shared copy, and are sent again now.
+      S = normalize(JSON.parse(pending));
+      lastRemoteNames = remote && remote.cars ? nameCount(normalize(remote)) : -1;
+      lastJson = JSON.stringify(S);
+      saveLocal();
+      renderAll();
+      saveDb();
+    } else if (remote && remote.cars) {
       S = normalize(remote);
       lastRemoteNames = nameCount(S);
       lastJson = JSON.stringify(S);
@@ -1288,6 +1304,7 @@ async function initDb() {
       saveDb();
     }
     dbDoc.onSnapshot(s => {
+      if (localStorage.getItem(PENDING_KEY)) return;  // do not replace unsent changes
       const r = unwrap(s);
       if (!r || !r.cars) return;
       const j = JSON.stringify(normalize(r));
