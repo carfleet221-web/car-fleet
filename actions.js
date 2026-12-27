@@ -27,8 +27,12 @@ async function createSection() {
 }
 
 function showTab(name) {
+  // The "add section" tab opens only for the owner; maintenance alerts are hidden on that tab.
+  if (name === 'newsec' && !isOwner(currentEmp())) return;
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+  const al = $('alerts');
+  if (al) al.style.display = name === 'newsec' ? 'none' : '';
 }
 
 function commit() { saveLocal(); saveDb(); renderAll(); }
