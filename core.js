@@ -1,5 +1,7 @@
 // Core helpers, state shape and calculations (no DOM rendering here).
-const KEY = 'section-fleet-v1';
+// When the owner opens another section, its id is kept on this device; the page then works on that section only.
+const OPEN_SECTION = (function () { try { return localStorage.getItem('fleet-open-section') || ''; } catch (e) { return ''; } })();
+const KEY = OPEN_SECTION ? 'section-fleet-v1:' + OPEN_SECTION : 'section-fleet-v1';
 const DB_PATH = 'fleet/state';
 const DAY = 86400000;
 const NOTE_TYPES = ['تلف أو خدش', 'صيانة مطلوبة', 'نظافة', 'وقود', 'إطارات', 'عطل كهربائي', 'أخرى'];
@@ -73,7 +75,8 @@ function normalize(d) {
   const cleanMember = s => s.replace(/\S+@\S+/g, ' ').replace(/\b\d{4,6}\b/g, ' ').replace(/\b[A-Za-z]+\.[A-Za-z.]+\b/g, ' ').replace(/\s+/g, ' ').trim();
   const seenInGroups = new Set();
   b.groupsText = typeof d.groupsText === 'string' ? d.groupsText.split('\n').map(line => line.split(/\s*[+&]\s*/).map(cleanMember).filter(isStaffName).filter(n => !seenInGroups.has(n) && seenInGroups.add(n)).slice(0, 2)).filter(m => m.length).map(m => m.join(' + ')).join('\n') : '';
-  b.cars = Array.isArray(d.cars) && d.cars.length ? d.cars : b.cars;
+  // A newly created section starts with no cars (the sample PM/Standby cars are only for the main section).
+  b.cars = Array.isArray(d.cars) && d.cars.length ? d.cars : (OPEN_SECTION ? [] : b.cars);
   b.logs = Array.isArray(d.logs) ? d.logs : [];
   b.svc = Array.isArray(d.svc) ? d.svc : [];
   // The roster starts fresh each month: rows and file entries from earlier months are dropped.

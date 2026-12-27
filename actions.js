@@ -44,11 +44,44 @@ async function loadSections() {
     const rows = await sbRpc('fleet_list_sections', { p_admin_pin: pin });
     const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     $('nsList').innerHTML = rows.length
-      ? rows.map(r => '<div class="card" style="margin:6px 0"><b>' + esc(r.name) + '</b><br><span class="muted">الرمز: </span><b>' + esc(r.code || 'لم يُحدد بعد') + '</b><br><span class="muted">عدد الأرقام الوظيفية: ' + esc(r.staff_count) + '</span></div>').join('')
+      ? rows.map(r => '<div class="card" style="margin:6px 0"><b>' + esc(r.name) + '</b><br><span class="muted">الرمز: </span><b>' + esc(r.code || 'لم يُحدد بعد') + '</b><br><span class="muted">عدد الأرقام الوظيفية: ' + esc(r.staff_count) + '</span><div class="row" style="margin-top:8px"><button data-act="setCode" data-id="' + esc(r.id) + '">تحديد الرمز</button> <button data-act="openSection" data-id="' + esc(r.id) + '" data-name="' + esc(r.name) + '">فتح القسم</button></div></div>').join('')
       : '<div class="muted">لا توجد أقسام بعد</div>';
   } catch (e) {
     msg('nsMsg', 'تعذّر عرض الأقسام. تحقق من الرقم السري', false);
   }
+}
+
+// Owner sets or changes a section's code.
+async function setSectionCode(id) {
+  if (!isOwner(currentEmp())) return;
+  const code = prompt('اكتب الرمز الجديد لهذا القسم (4 أحرف على الأقل، ولا يتكرر مع قسم آخر):');
+  if (!code || !code.trim()) return;
+  try {
+    await sbRpc('fleet_set_section_code', { p_admin_pin: ownerPin(), p_section: id, p_code: code.trim() });
+    msg('nsMsg', 'تم تحديد الرمز', true);
+    loadSections();
+  } catch (e) {
+    msg('nsMsg', 'تعذّر تحديد الرمز: قد يكون مستخدماً في قسم آخر أو أقصر من 4 أحرف', false);
+  }
+}
+
+// Owner opens another section: the page reloads and works on that section only.
+function openSection(id, name) {
+  if (!isOwner(currentEmp())) return;
+  try {
+    localStorage.setItem('fleet-open-section', id);
+    localStorage.setItem('fleet-open-section-name', name || id);
+  } catch (e) { return; }
+  location.reload();
+}
+
+// Returns to the main section (the car section) and reloads.
+function leaveSection() {
+  try {
+    localStorage.removeItem('fleet-open-section');
+    localStorage.removeItem('fleet-open-section-name');
+  } catch (e) {}
+  location.reload();
 }
 
 function showTab(name) {
@@ -1281,7 +1314,7 @@ const SB_URL = 'https://gbeeniqvystsbkbuslmr.supabase.co';
 const SB_KEY = 'sb_publishable_CCDUE26ku6YT8ykNjMSiHg_b6h-5eD0';
 const SB_ROW = SB_URL + '/rest/v1/fleet_state?id=eq.main';
 // Local copy of changes that have not reached the shared row yet.
-const PENDING_KEY = 'fleet-pending';
+const PENDING_KEY = 'fleet-pending' + (OPEN_SECTION ? ':' + OPEN_SECTION : '');
 // Section code kept on this device (entered once). Used by the secure read/write functions when they exist.
 const SECTION_CODE_KEY = 'fleet-section-code';
 function sectionCode() { try { return localStorage.getItem(SECTION_CODE_KEY) || ''; } catch (e) { return ''; } }
@@ -1296,7 +1329,27 @@ async function sbRpc(name, body) {
 }
 
 // Gives the same small interface the page used before: doc().get(), doc().set(data) and doc().onSnapshot(callback).
+// Owner mode: reads and writes another section through the owner functions (no polling, no fallback to the main row).
+function ownerAdapter() {
+  return {
+    doc() {
+      return {
+        async get() {
+          const d = await sbRpc('fleet_owner_read', { p_admin_pin: ownerPin(), p_section: OPEN_SECTION });
+          return d ? { data: () => d } : null;
+        },
+        async set(obj) {
+          const ok = await sbRpc('fleet_owner_write', { p_admin_pin: ownerPin(), p_section: OPEN_SECTION, p_data: obj });
+          if (ok !== true) throw new Error('save refused');
+        },
+        onSnapshot() {}
+      };
+    }
+  };
+}
+
 function sbAdapter() {
+  if (OPEN_SECTION) return ownerAdapter();
   let seen = null, timer = null, cb = null;
   const getJson = async url => {
     const res = await fetch(url, { headers: { apikey: SB_KEY }, cache: 'no-store' });
@@ -1363,8 +1416,12 @@ function sbAdapter() {
 async function initDb() {
   try {
     if (!SB_URL) { setSync('محفوظ على هذا الجهاز فقط'); return; }
+    if (OPEN_SECTION) {
+      $('ownerBar').style.display = '';
+      $('ownerBarName').textContent = localStorage.getItem('fleet-open-section-name') || OPEN_SECTION;
+    }
     // Asks for the section code once on this device. Leaving it empty keeps the current behaviour.
-    if (!sectionCode() && !localStorage.getItem('fleet-code-asked')) {
+    if (!OPEN_SECTION && !sectionCode() && !localStorage.getItem('fleet-code-asked')) {
       localStorage.setItem('fleet-code-asked', '1');
       const typed = prompt('أدخل رمز القسم (مرة واحدة على هذا الجهاز). اتركه فارغاً إن لم يكن لديك رمز:');
       if (typed && typed.trim()) localStorage.setItem(SECTION_CODE_KEY, typed.trim());
@@ -1422,6 +1479,9 @@ document.addEventListener('click', e => {
     case 'notif': askNotif(); break;
     case 'createSection': createSection(); break;
     case 'loadSections': loadSections(); break;
+    case 'setCode': setSectionCode(b.dataset.id); break;
+    case 'openSection': openSection(b.dataset.id, b.dataset.name); break;
+    case 'leaveSection': leaveSection(); break;
     case 'devReset': resetDevices(b.dataset.id); break;
     case 'genGroups': genGroups(); break;
     case 'svc': recordService(b.dataset.car); break;
