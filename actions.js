@@ -6,11 +6,19 @@ function syncNewSecTab() {
   if (t) t.style.display = isOwner(currentEmp()) ? '' : 'none';
 }
 
-// Creates a new section through the secure function. The owner PIN is typed each time and is not stored.
+// The owner PIN is kept on this device after the first entry (only the owner's device has it).
+const ADMIN_PIN_KEY = 'fleet-admin-pin';
+function ownerPin() {
+  const typed = (($('nsPin') && $('nsPin').value) || '').trim();
+  if (typed) { try { localStorage.setItem(ADMIN_PIN_KEY, typed); } catch (e) {} return typed; }
+  try { return localStorage.getItem(ADMIN_PIN_KEY) || ''; } catch (e) { return ''; }
+}
+
+// Creates a new section through the secure function.
 async function createSection() {
   if (!isOwner(currentEmp())) return;
   const name = ($('nsName').value || '').trim();
-  const pin = ($('nsPin').value || '').trim();
+  const pin = ownerPin();
   const staff = ($('nsStaff').value || '').split(/[\s,،]+/).map(x => x.trim()).filter(Boolean);
   if (!name) return msg('nsMsg', 'اكتب اسم القسم', false);
   if (!pin) return msg('nsMsg', 'اكتب الرقم السري للمالك', false);
@@ -21,8 +29,25 @@ async function createSection() {
     $('nsName').value = '';
     $('nsStaff').value = '';
     msg('nsMsg', 'تم إنشاء القسم: ' + name + ' (' + id + ')', true);
+    loadSections();
   } catch (e) {
     msg('nsMsg', 'تعذّر إنشاء القسم. تحقق من الرقم السري والأرقام الوظيفية (قد يكون أحدها مسجلاً في قسم آخر)', false);
+  }
+}
+
+// Shows every section with its code (owner only).
+async function loadSections() {
+  if (!isOwner(currentEmp())) return;
+  const pin = ownerPin();
+  if (!pin) return msg('nsMsg', 'اكتب الرقم السري للمالك', false);
+  try {
+    const rows = await sbRpc('fleet_list_sections', { p_admin_pin: pin });
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    $('nsList').innerHTML = rows.length
+      ? rows.map(r => '<div class="card" style="margin:6px 0"><b>' + esc(r.name) + '</b><br><span class="muted">الرمز: </span><b>' + esc(r.code || 'لم يُحدد بعد') + '</b><br><span class="muted">عدد الأرقام الوظيفية: ' + esc(r.staff_count) + '</span></div>').join('')
+      : '<div class="muted">لا توجد أقسام بعد</div>';
+  } catch (e) {
+    msg('nsMsg', 'تعذّر عرض الأقسام. تحقق من الرقم السري', false);
   }
 }
 
@@ -1396,6 +1421,7 @@ document.addEventListener('click', e => {
   switch (b.dataset.act) {
     case 'notif': askNotif(); break;
     case 'createSection': createSection(); break;
+    case 'loadSections': loadSections(); break;
     case 'devReset': resetDevices(b.dataset.id); break;
     case 'genGroups': genGroups(); break;
     case 'svc': recordService(b.dataset.car); break;
