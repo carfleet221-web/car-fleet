@@ -1227,6 +1227,18 @@ const SB_KEY = 'sb_publishable_CCDUE26ku6YT8ykNjMSiHg_b6h-5eD0';
 const SB_ROW = SB_URL + '/rest/v1/fleet_state?id=eq.main';
 // Local copy of changes that have not reached the shared row yet.
 const PENDING_KEY = 'fleet-pending';
+// Section code kept on this device (entered once). Used by the secure read/write functions when they exist.
+const SECTION_CODE_KEY = 'fleet-section-code';
+function sectionCode() { try { return localStorage.getItem(SECTION_CODE_KEY) || ''; } catch (e) { return ''; } }
+async function sbRpc(name, body) {
+  const res = await fetch(SB_URL + '/rest/v1/rpc/' + name, {
+    method: 'POST',
+    headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error('rpc ' + res.status);
+  return res.json();
+}
 
 // Gives the same small interface the page used before: doc().get(), doc().set(data) and doc().onSnapshot(callback).
 function sbAdapter() {
@@ -1251,12 +1263,28 @@ function sbAdapter() {
     doc() {
       return {
         async get() {
+          const code = sectionCode();
+          if (code) {
+            // Secure read with the section code; if it fails, the old read below is used.
+            try {
+              const d = await sbRpc('fleet_read', { p_section: 'main', p_code: code });
+              if (d) return { data: () => d };
+            } catch (e) {}
+          }
           const [row] = await getJson(SB_ROW + '&select=data,updated_at');
           if (!row) return null;
           seen = row.updated_at;
           return { data: () => row.data };
         },
         async set(obj) {
+          const code = sectionCode();
+          if (code) {
+            // Secure save with the section code; if it fails, the old save below is used.
+            try {
+              const ok = await sbRpc('fleet_write', { p_section: 'main', p_code: code, p_data: obj });
+              if (ok === true) return;
+            } catch (e) {}
+          }
           const res = await fetch(SB_ROW, {
             method: 'PATCH',
             headers: { apikey: SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=representation' },
@@ -1280,6 +1308,12 @@ function sbAdapter() {
 async function initDb() {
   try {
     if (!SB_URL) { setSync('محفوظ على هذا الجهاز فقط'); return; }
+    // Asks for the section code once on this device. Leaving it empty keeps the current behaviour.
+    if (!sectionCode() && !localStorage.getItem('fleet-code-asked')) {
+      localStorage.setItem('fleet-code-asked', '1');
+      const typed = prompt('أدخل رمز القسم (مرة واحدة على هذا الجهاز). اتركه فارغاً إن لم يكن لديك رمز:');
+      if (typed && typed.trim()) localStorage.setItem(SECTION_CODE_KEY, typed.trim());
+    }
     const ns = sbAdapter();
     if (!ns) { setSync('محفوظ على هذا الجهاز فقط'); return; }
     dbDoc = ns.doc(DB_PATH);
