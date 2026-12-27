@@ -1231,6 +1231,7 @@ function renderNotifGate() {
 }
 
 function renderAll() {
+  if (typeof syncNewSecTab === 'function') syncNewSecTab();
   renderShells();
   renderDevices();
   renderAlerts();

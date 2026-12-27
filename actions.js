@@ -1,5 +1,31 @@
 // User actions, shared storage, and startup.
 
+// The "add section" tab is shown only to the owner.
+function syncNewSecTab() {
+  const t = $('tabNewSec');
+  if (t) t.style.display = isOwner(currentEmp()) ? '' : 'none';
+}
+
+// Creates a new section through the secure function. The owner PIN is typed each time and is not stored.
+async function createSection() {
+  if (!isOwner(currentEmp())) return;
+  const name = ($('nsName').value || '').trim();
+  const pin = ($('nsPin').value || '').trim();
+  const staff = ($('nsStaff').value || '').split(/[\s,،]+/).map(x => x.trim()).filter(Boolean);
+  if (!name) return msg('nsMsg', 'اكتب اسم القسم', false);
+  if (!pin) return msg('nsMsg', 'اكتب الرقم السري للمالك', false);
+  if (!staff.length) return msg('nsMsg', 'اكتب الأرقام الوظيفية للأعضاء', false);
+  try {
+    const id = await sbRpc('fleet_create_section', { p_admin_pin: pin, p_name: name, p_staff: staff });
+    $('nsPin').value = '';
+    $('nsName').value = '';
+    $('nsStaff').value = '';
+    msg('nsMsg', 'تم إنشاء القسم: ' + name + ' (' + id + ')', true);
+  } catch (e) {
+    msg('nsMsg', 'تعذّر إنشاء القسم. تحقق من الرقم السري والأرقام الوظيفية (قد يكون أحدها مسجلاً في قسم آخر)', false);
+  }
+}
+
 function showTab(name) {
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
@@ -1365,6 +1391,7 @@ document.addEventListener('click', e => {
   if (isViewer(currentEmp()) && !['notifToggle', 'picOpen', 'kmOpen', 'closeMonthGate', 'noCarToday'].includes(b.dataset.act)) return;  // viewers only watch
   switch (b.dataset.act) {
     case 'notif': askNotif(); break;
+    case 'createSection': createSection(); break;
     case 'devReset': resetDevices(b.dataset.id); break;
     case 'genGroups': genGroups(); break;
     case 'svc': recordService(b.dataset.car); break;
