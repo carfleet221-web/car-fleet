@@ -160,11 +160,13 @@ const allowedHere = id => !!id;  // every person may open the app from a phone o
 const myDevices = id => ((S.devices || {})[id] || []);
 const deviceRegistered = id => myDevices(id).includes(deviceId());
 const currentEmp = () => {
+  // Owner device with an opened section: the owner is recognised by the owner PIN saved on this device.
+  try { if (OPEN_SECTION && localStorage.getItem('fleet-admin-pin')) return OWNER_STAFF; } catch (e) {}
   let id = '';
   try { id = localStorage.getItem(EMP_KEY) || ''; } catch (e) {}
   return id && nameOfEmp(id) && deviceRegistered(id) ? id : '';
 };
-const currentName = () => nameOfEmp(currentEmp());
+const currentName = () => nameOfEmp(currentEmp()) || (currentEmp() ? 'المالك' : '');
 // Email of a person, kept by name in S.empMail next to the staff number.
 const emailOf = name => (S && S.empMail && S.empMail[name]) || '';
 
