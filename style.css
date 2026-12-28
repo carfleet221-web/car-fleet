@@ -262,3 +262,10 @@ body { touch-action: pan-y pinch-zoom; }
   #alerts .arow b{font-size:10px}
   #ownerBar{font-size:12px;padding:6px 8px}
 }
+
+/* Small summary tables (monthly maintenance and car notes): smaller text, first name only, dates on one line */
+.mini{font-size:11px}
+.mini th{font-size:11px;padding:4px 5px}
+.mini td{padding:4px 5px;line-height:1.35}
+.mini .nw{white-space:nowrap}
+.mini .muted{font-size:10px}

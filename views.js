@@ -518,11 +518,11 @@ function renderLog() {
 function renderNotes() {
   const rows = S.notes.slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
   if (!rows.length) { $('notesOut').innerHTML = '<div class="card muted">لا توجد ملاحظات على السيارات بعد.</div>'; return; }
-  let h = '<div class="tbl"><table><thead><tr><th>التاريخ</th><th>السيارة</th><th>نوع الملاحظة</th><th>التفاصيل</th><th></th></tr></thead><tbody>';
+  let h = '<div class="tbl"><table class="mini"><thead><tr><th>التاريخ</th><th>السيارة</th><th>نوع الملاحظة</th><th>التفاصيل</th><th></th></tr></thead><tbody>';
   rows.forEach(n => {
     const car = carById(n.carId);
     const id = esc(n.id);
-    h += `<tr><td>${esc(fmtDT(n.at))}</td><td>${esc(car ? car.name : 'محذوفة')}</td><td>${esc(n.type)}</td><td class="wrap">${esc(n.text)}${n.by ? `<div class="muted">بواسطة: ${esc(n.by)}</div>` : ''}</td>` +
+    h += `<tr><td class="nw">${esc(fmtDate(parseISO(String(n.at).slice(0, 10))))}</td><td>${esc(car ? car.name : 'محذوفة')}</td><td>${esc(n.type)}</td><td class="wrap">${esc(n.text)}${n.by ? `<div class="muted">بواسطة: ${esc(shortName(n.by))}</div>` : ''}</td>` +
       `<td><button class="btn light sm" data-act="delNote" data-id="${id}">حذف</button></td></tr>`;
   });
   $('notesOut').innerHTML = h + '</tbody></table></div>';
@@ -1077,8 +1077,8 @@ function monthMaintHtml() {
   const head = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><h2 style="margin:0">صيانة وملاحظات هذا الشهر</h2><button class="btn light sm" data-act="monthExport">تصدير Excel</button></div>';
   if (!rows.length) return '<div class="card">' + head + '<div class="muted">لا توجد صيانة أو ملاحظات هذا الشهر.</div><div id="monthMsg"></div></div>';
   return '<div class="card">' + head +
-    '<div class="tbl"><table><thead><tr><th>التاريخ</th><th>السيارة</th><th>النوع</th><th>العلة أو السبب</th><th>بواسطة</th><th>إجراء</th></tr></thead><tbody>' +
-    rows.map(r => { const c = carById(r.car); return `<tr><td>${esc(fmtDate(parseISO(r.d)))}</td><td>${esc(c ? c.name : 'محذوفة')}</td><td>${esc(r.kind)}</td><td class="wrap">${esc(r.reason)}</td><td>${esc(r.by)}</td><td>${r.svcId ? `<button class="btn light sm" data-act="svcCancel" data-id="${esc(r.svcId)}">إلغاء</button>` : ''}</td></tr>`; }).join('') +
+    '<div class="tbl"><table class="mini"><thead><tr><th>التاريخ</th><th>السيارة</th><th>النوع</th><th>العلة أو السبب</th><th>بواسطة</th><th>إجراء</th></tr></thead><tbody>' +
+    rows.map(r => { const c = carById(r.car); return `<tr><td class="nw">${esc(fmtDate(parseISO(r.d)))}</td><td>${esc(c ? c.name : 'محذوفة')}</td><td>${esc(r.kind.split(' - ')[0])}</td><td class="wrap">${esc(r.reason)}</td><td>${esc(shortName(r.by))}</td><td>${r.svcId ? `<button class="btn light sm" data-act="svcCancel" data-id="${esc(r.svcId)}">إلغاء</button>` : ''}</td></tr>`; }).join('') +
     '</tbody></table></div><div id="monthMsg"></div></div>';
 }
 
