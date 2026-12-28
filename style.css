@@ -160,7 +160,7 @@ main{padding-bottom:calc(48px + env(safe-area-inset-bottom));padding-left:calc(1
 @media (max-width:760px){
   header{padding:8px 10px;gap:6px}
   header>div:first-child>div{display:flex;flex-direction:column}
-  header img{height:44px !important}
+  header img{height:120px !important}
   h1{font-size:16px}
   .sync{font-size:11px}
   nav{width:100%;flex-wrap:wrap;gap:4px}
