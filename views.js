@@ -163,9 +163,9 @@ function renderAlerts() {
         : `موعدها ${fmtDate(s.nextDate)} (بعد ${fmtNum(s.daysLeft)} يوم)`;
       const open = S.logs.find(l => l.carId === x.c.id && !l.retAt);
       const holder = open ? open.person.split(/\s*[+&]\s*/).map(n => shortName(n)).join(' + ') : 'لا أحد، السيارة في الموقف';
-      return `<div style="margin-top:8px;padding:6px 10px;background:#fff;border-radius:8px;border-right:5px solid ${col}">` +
-        `<div><b style="color:${col}">${esc(x.c.name)}</b> <span style="color:#8b0000;font-weight:700">${txt}</span></div>` +
-        `<div style="color:#8b0000">المستخدم الآن: ${esc(holder)}</div></div>`;
+      return `<div class="arow" style="margin-top:8px;padding:6px 10px;background:#fff;border-radius:8px;border-right:5px solid ${col}">` +
+        `<b style="color:${col}">${esc(x.c.name)}</b> <span style="color:#8b0000;font-weight:700">${txt}</span> ` +
+        `<span style="color:#8b0000">| المستخدم الآن: ${esc(holder)}</span></div>`;
     }).join('') + '</div>';
   notifyOnce(items);
 }

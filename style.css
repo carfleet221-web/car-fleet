@@ -257,5 +257,8 @@ body { touch-action: pan-y pinch-zoom; }
   #alerts{font-size:12px;line-height:1.35}
   #alerts .card,#alerts > div{padding:6px 8px;margin:4px 0}
   #alerts b{font-size:12px}
+  /* Each maintenance alert on one line; long text is cut with an ellipsis instead of wrapping */
+  #alerts .arow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;line-height:1.5;padding:4px 8px}
+  #alerts .arow b{font-size:10px}
   #ownerBar{font-size:12px;padding:6px 8px}
 }
