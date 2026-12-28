@@ -282,3 +282,9 @@ body { touch-action: pan-y pinch-zoom; }
 @media (max-width:760px){
   .duty-line{font-size:12px}
 }
+
+/* Settings tab on phones: all text 12 px. Input fields stay 16 px so iPhone does not zoom when typing. */
+@media (max-width:760px){
+  #panel-settings,
+  #panel-settings :not(input):not(select):not(textarea){font-size:12px !important}
+}
