@@ -288,3 +288,8 @@ body { touch-action: pan-y pinch-zoom; }
   #panel-settings,
   #panel-settings :not(input):not(select):not(textarea){font-size:12px !important}
 }
+
+/* Settings headings on phones: 14 px, bold */
+@media (max-width:760px){
+  #panel-settings :is(h2, .sec-title){font-size:14px !important;font-weight:700 !important}
+}
