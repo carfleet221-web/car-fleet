@@ -277,3 +277,8 @@ body { touch-action: pan-y pinch-zoom; }
   .gr-act{justify-content:stretch}
   .gr-act .btn{width:auto;flex:1 1 calc(50% - 4px);text-align:center;line-height:1.3}
 }
+
+/* "المناوب اليوم" line on the car cards: 12 px on phones */
+@media (max-width:760px){
+  .duty-line{font-size:12px}
+}
