@@ -1536,6 +1536,7 @@ document.addEventListener('click', e => {
     case 'hoConfirm': confirmHandover(b.dataset.car); break;
     case 'hoCancel': cancelHandover(b.dataset.car); break;
     case 'emptyCar': emptyCar(b.dataset.car); break;
+    case 'assignDuty': assignDutyCar(b.dataset.car); break;
     case 'hoAny': { const el = $('hoName-' + b.dataset.car); handoverCar(b.dataset.car, el ? el.value.trim() : ''); break; }
     case 'recvFrom': receiveFrom(b.dataset.car); break;
     case 'recv': receiveCar(b.dataset.car); break;
@@ -1679,6 +1680,24 @@ async function refreshApp() {
     await fetch(location.href.split('?')[0], { cache: 'reload' }).catch(() => {});
   } catch (e) {}
   location.reload();
+}
+
+// Admins and authorized people hand a car straight to today's duty person when he has not received it:
+// the current custody ends now and his custody starts now, without his confirmation.
+function assignDutyCar(carId) {
+  const car = carById(carId); if (!car) return;
+  if (!isAuthorized()) return alert('هذا الخيار للمسؤول والمصرح لهم فقط');
+  const plan = dutyFor(car, todayISO());
+  if (!plan) return msg('bkErr-' + carId, 'لا يوجد مناوب لهذه السيارة اليوم', false);
+  const to = plan.person;
+  const open = S.logs.find(l => l.carId === carId && !l.retAt);
+  if (open && shortName(open.person) === shortName(to)) return msg('bkErr-' + carId, 'السيارة عند المناوب بالفعل', false);
+  if (!askTwice('تفريغ ' + car.name + (open ? ' من ' + open.person : '') + ' وتسليمها للمناوب ' + to + ' الآن؟')) return;
+  const at = nowLocal(), km = +car.km || 0;
+  if (open) { open.retAt = at; open.retKm = km; open.retBy = currentEmp(); open.pending = null; open.emptiedBy = currentName(); }
+  S.logs.push({ id: uid(), carId, person: to, recvAt: at, recvKm: km, retAt: null, retKm: null, byEmp: currentEmp(), duty: dutyKindToday(to, carId), assignedBy: currentName() });
+  boardNote = 'سُلّمت ' + car.name + ' للمناوب ' + shortName(to);
+  commit();
 }
 
 // Admins and authorized people empty a car that someone holds: the current custody ends now, with the car's latest odometer.

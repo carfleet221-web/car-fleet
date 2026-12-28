@@ -968,11 +968,15 @@ function carBlock(car, mine) {
       ? `<div class="duty-line">المناوب اليوم: ${rows.map(r => pn(r.person, autinOf(r.person) || shortName(r.person)) + ' (' + rosterKind(r) + ')').join('، ')}</div>`
       : '<div class="duty-line muted">المناوب اليوم: لا يوجد في الجدول</div>';
   }
+  // Authorized people: a standby car not yet with today's duty person can be handed straight to him.
+  const dutyPlanNow = car.type !== 'PM' ? dutyFor(car, todayISO()) : null;
+  const dutyNotHolding = !!dutyPlanNow && !(!!open && shortName(open.person) === shortName(dutyPlanNow.person));
   const dis = 'disabled style="opacity:.45"';
   const act = currentName()
     ? `<button class="btn light sm" data-act="kmOpen" data-car="${esc(car.id)}">${kmOpenCar === car.id ? 'إخفاء' : 'إدخال الكيلومتر'}</button>`
       + `<button class="btn light sm" data-act="maintOpen" data-car="${esc(car.id)}">${maintOpenCar === car.id ? 'إخفاء الصيانة' : 'صيانة أو إصلاح'}</button>`
       + (canRecv ? `<button class="btn sm" data-act="recvOpen" data-car="${esc(car.id)}">استلام</button>` : `<button class="btn sm" ${dis}>استلام</button>`)
+      + (dutyNotHolding && isAuthorized() ? `<button class="btn light sm" data-act="assignDuty" data-car="${esc(car.id)}" title="للمسؤول والمصرح لهم: تفريغ السيارة وتسليمها للمناوب اليوم">تفريغ وتسليم للمناوب</button>` : '')
       + (!!open && isAuthorized() ? `<button class="btn light sm" data-act="emptyCar" data-car="${esc(car.id)}" title="للمسؤول والمصرح لهم: إنهاء حيازة السيارة الحالية">تفريغ السيارة</button>` : '')
       + (pendingNow ? `<button class="btn light sm" data-act="hoCancel" data-car="${esc(car.id)}">إلغاء التسليم</button>`
         : canHo ? `<button class="btn sm" data-act="hoOpen" data-car="${esc(car.id)}">${hoOpenCar === car.id ? 'إخفاء التسليم' : 'تسليم'}</button>` : `<button class="btn sm" ${dis}>تسليم</button>`)
