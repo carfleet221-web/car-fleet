@@ -1536,7 +1536,7 @@ document.addEventListener('click', e => {
     case 'hoConfirm': confirmHandover(b.dataset.car); break;
     case 'hoCancel': cancelHandover(b.dataset.car); break;
     case 'emptyCar': emptyCar(b.dataset.car); break;
-    case 'assignDuty': assignDutyCar(b.dataset.car); break;
+    case 'assignDuty': assignDutyCar(b.dataset.car, b.dataset.to); break;
     case 'hoAny': { const el = $('hoName-' + b.dataset.car); handoverCar(b.dataset.car, el ? el.value.trim() : ''); break; }
     case 'recvFrom': receiveFrom(b.dataset.car); break;
     case 'recv': receiveCar(b.dataset.car); break;
@@ -1684,12 +1684,13 @@ async function refreshApp() {
 
 // Admins and authorized people hand a car straight to today's duty person when he has not received it:
 // the current custody ends now and his custody starts now, without his confirmation.
-function assignDutyCar(carId) {
+function assignDutyCar(carId, toArg) {
   const car = carById(carId); if (!car) return;
   if (!isAuthorized()) return alert('هذا الخيار للمسؤول والمصرح لهم فقط');
-  const plan = dutyFor(car, todayISO());
-  if (!plan) return msg('bkErr-' + carId, 'لا يوجد مناوب لهذه السيارة اليوم', false);
-  const to = plan.person;
+  let to = toArg;
+  if (!to && car.type !== 'PM') { const plan = dutyFor(car, todayISO()); to = plan && plan.person; }
+  if (!to) return msg('bkErr-' + carId, 'لا يوجد مناوب لهذه السيارة اليوم', false);
+  if (car.type === 'PM' && !groupArrNow(car).some(n => shortName(n) === shortName(to))) return msg('bkErr-' + carId, 'اختر من أفراد فريق هذه السيارة', false);
   const open = S.logs.find(l => l.carId === carId && !l.retAt);
   if (open && shortName(open.person) === shortName(to)) return msg('bkErr-' + carId, 'السيارة عند المناوب بالفعل', false);
   if (!askTwice('تفريغ ' + car.name + (open ? ' من ' + open.person : '') + ' وتسليمها للمناوب ' + to + ' الآن؟')) return;
