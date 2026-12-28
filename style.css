@@ -248,3 +248,14 @@ img { max-width: 100%; }
 /* Only the tables and the tab bar may move sideways; the page itself stays still (pinch-zoom still works). */
 body { touch-action: pan-y pinch-zoom; }
 .tbl, nav { touch-action: pan-x pan-y pinch-zoom; }
+
+/* Phone layout: smaller tabs and titles, tighter alerts so the main screen fits better. */
+@media (max-width:640px){
+  .tab{font-size:12px;padding:5px 8px;min-height:32px}
+  nav{gap:4px}
+  .sec-title{font-size:15px;margin:10px 0 6px}
+  #alerts{font-size:12px;line-height:1.35}
+  #alerts .card,#alerts > div{padding:6px 8px;margin:4px 0}
+  #alerts b{font-size:12px}
+  #ownerBar{font-size:12px;padding:6px 8px}
+}
