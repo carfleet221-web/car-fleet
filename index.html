@@ -13,7 +13,7 @@
 <title>تنظيم سيارات القسم</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261228a2">
+<link rel="stylesheet" href="style.css?v=20261228a3">
 </head>
 <body>
 <div id="ownerBar" style="display:none;background:#1e3a8a;color:#fff;padding:8px 12px;font-size:14px;text-align:center">
@@ -21,13 +21,15 @@
   <button data-act="leaveSection" style="margin-inline-start:10px">رجوع للقسم الرئيسي</button>
 </div>
 <header>
-  <button class="btn light sm" id="refreshBtn" onclick="refreshApp()" title="تحديث التطبيق وجلب آخر التعديلات" style="order:-1;align-self:flex-start">🔄 تحديث</button>
   <div style="display:flex;align-items:center;gap:10px">
     <img src="logo.png" alt="عمانتل" style="height:170px;width:auto">
     <div>
     <h1>تنظيم سيارات القسم</h1>
     <div class="sync" id="sync">جارٍ التحميل…</div>
-    <div class="sync" id="whoami"></div>
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+      <div class="sync" id="whoami"></div>
+      <button class="btn light sm" id="refreshBtn" onclick="refreshApp()" title="تحديث التطبيق وجلب آخر التعديلات" aria-label="تحديث">🔄</button>
+    </div>
     </div>
   </div>
   <nav role="tablist">
