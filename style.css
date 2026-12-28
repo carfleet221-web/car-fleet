@@ -269,3 +269,11 @@ body { touch-action: pan-y pinch-zoom; }
 .mini td{padding:4px 5px;line-height:1.35}
 .mini .nw{white-space:nowrap}
 .mini .muted{font-size:10px}
+
+/* Car card buttons: when a car has more buttons (for example one handover button per group member), they wrap into rows instead of running off the screen */
+.gr-act{flex-wrap:wrap;gap:4px;min-width:0}
+.gr-act .btn{white-space:normal;min-width:0}
+@media (max-width:760px){
+  .gr-act{justify-content:stretch}
+  .gr-act .btn{width:auto;flex:1 1 calc(50% - 4px);text-align:center;line-height:1.3}
+}
