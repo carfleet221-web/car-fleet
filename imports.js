@@ -292,3 +292,12 @@ function importFromFile(input) {
   };
   reader.readAsArrayBuffer(file);
 }
+
+// Roster month: from the 25th of a month, the next month is chosen by default (the roster for next month is imported then).
+(function setDefaultRosterMonth() {
+  const el = document.getElementById('sbExcelMonth');
+  if (!el) return;
+  const d = new Date();
+  if (d.getDate() >= 25) d.setMonth(d.getMonth() + 1);
+  el.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+})();
