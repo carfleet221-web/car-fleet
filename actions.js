@@ -93,7 +93,74 @@ function showTab(name) {
   if (al) al.style.display = name === 'newsec' ? 'none' : '';
 }
 
-function commit() { saveLocal(); saveDb(); renderAll(); }
+function commit() { saveLocal(); saveDb(); emitEvents(changedRows()); renderAll(); }
+
+// ---- Small change records: each receipt, handover, return and odometer reading is also sent as one small row.
+// Rows wait on the phone when the network is weak and are sent again later; the id makes a repeat harmless.
+const EVQ_KEY = 'fleet-evq', SNAP_KEY = 'fleet-logsnap';
+const numOrNull = v => (v === '' || v == null || !isFinite(Number(v)) ? null : Number(v));
+const newEventId = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2));
+const logKey = l => JSON.stringify([l.person, l.recvAt, l.retAt, l.recvKm, l.retKm, l.pending || null, l.emptiedBy || null]);
+// Compares with the last saved picture of the logs and returns only the rows that changed.
+function changedRows() {
+  let snap = null;
+  try { snap = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null'); } catch (e) {}
+  const cur = {};
+  (S.logs || []).forEach(l => { cur['L' + l.id] = logKey(l); });
+  (S.kmLog || []).forEach(k => { cur['K' + (k.id || k.carId + k.at)] = 'k'; });
+  const rows = [];
+  if (snap) {
+    (S.logs || []).forEach(l => {
+      if (snap['L' + l.id] !== cur['L' + l.id]) rows.push({ id: newEventId(), car_id: l.carId, kind: 'log', person: l.person || null, km: numOrNull(l.retKm != null ? l.retKm : l.recvKm), by_emp: currentEmp() || null, payload: l });
+    });
+    (S.kmLog || []).forEach(k => {
+      const key = 'K' + (k.id || k.carId + k.at);
+      if (!snap[key]) rows.push({ id: newEventId(), car_id: k.carId, kind: 'km', person: k.by || null, km: numOrNull(k.km), by_emp: currentEmp() || null, payload: k });
+    });
+  }
+  try { localStorage.setItem(SNAP_KEY, JSON.stringify(cur)); } catch (e) {}
+  return rows;
+}
+function evQueue() { try { return JSON.parse(localStorage.getItem(EVQ_KEY) || '[]'); } catch (e) { return []; } }
+function evSave(q) { try { localStorage.setItem(EVQ_KEY, JSON.stringify(q)); } catch (e) {} }
+let evSending = false;
+// Sends the waiting rows. Rows that succeed leave the queue; the rest stay and are tried again.
+async function flushEvents() {
+  if (evSending || OPEN_SECTION) return;
+  const q = evQueue();
+  if (!q.length) return;
+  evSending = true;
+  try {
+    const res = await fetch(SB_URL + '/rest/v1/car_events?on_conflict=id', {
+      method: 'POST',
+      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates,return=minimal' },
+      body: JSON.stringify(q)
+    });
+    if (res.ok) { const sent = new Set(q.map(r => r.id)); evSave(evQueue().filter(r => !sent.has(r.id))); }
+  } catch (e) { /* no network: the rows stay on the phone */ }
+  evSending = false;
+}
+function emitEvents(rows) {
+  if (rows.length) evSave(evQueue().concat(rows));
+  flushEvents();
+}
+window.addEventListener('online', () => flushEvents());
+setInterval(() => flushEvents(), 15000);
+
+// Live updates: when any change row is written, every open phone or computer reads the section again at once.
+function startRealtime(onChange, tries) {
+  if (OPEN_SECTION) return;
+  if (!window.supabase || !window.supabase.createClient) {
+    if ((tries || 0) < 10) setTimeout(() => startRealtime(onChange, (tries || 0) + 1), 1000);
+    return;
+  }
+  if (window.__rtOn) return;
+  try {
+    const client = window.supabase.createClient(SB_URL, SB_KEY);
+    client.channel('car-events').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'car_events' }, () => onChange()).subscribe();
+    window.__rtOn = true;
+  } catch (e) {}
+}
 
 function requestRender() {
   // Do not rebuild the page while the user is typing in it; apply the update on blur.
@@ -1427,6 +1494,7 @@ function sbAdapter() {
           cb = fn;
           clearInterval(timer);
           timer = setInterval(tick, 3000);
+          startRealtime(() => tick());
         }
       };
     }
