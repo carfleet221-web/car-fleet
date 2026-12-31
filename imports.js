@@ -147,7 +147,7 @@ function importStaff(text) {
 // Names are compared by their consonants, so "Alkindi"/"Al Kindi" and "Kharousi"/"Kharosi" match.
 const rosterSkeleton = w => { let x = w; if (x.startsWith('al') && x.length > 4) x = x.slice(2); return x.replace(/[aeiouy]/g, '').replace(/(.)\1+/g, '$1') || x; };
 const rosterNameTokens = s => String(s || '').toLowerCase().replace(/[-_]/g, ' ').replace(/[^a-z\u0600-\u06FF ]/g, ' ')
-  .split(/\s+/).filter(x => x.length > 1 && x !== 'al' && x !== 'ال').map(rosterSkeleton);
+  .split(/\s+/).map(x => (x.length > 4 && /^(al|ال)/.test(x) ? x.slice(2) : x)).filter(x => x.length > 1 && x !== 'al' && x !== 'ال').map(rosterSkeleton);
 function matchStaffName(raw, appNames) {
   const t = rosterNameTokens(raw);
   let best = null, score = -1, common0 = 0;
