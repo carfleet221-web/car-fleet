@@ -175,15 +175,32 @@ function shrinkImage(file, done, fail) {
   reader.readAsDataURL(file);
 }
 
+// Uploads a JPEG data string to the car-photos storage bucket and returns its public link.
+// Each upload gets a new name, so an old link is never overwritten by mistake.
+async function uploadCarPhoto(dataUrl, name) {
+  const blob = await (await fetch(dataUrl)).blob();
+  const path = encodeURIComponent(name) + '-' + Date.now() + '.jpg';
+  const res = await fetch(SB_URL + '/storage/v1/object/car-photos/' + path, {
+    method: 'POST',
+    headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'image/jpeg', 'x-upsert': 'true' },
+    body: blob
+  });
+  if (!res.ok) throw new Error('upload ' + res.status);
+  return SB_URL + '/storage/v1/object/public/car-photos/' + path;
+}
+
 // Ownership and fuel-card pictures of a car. Saving a new ownership picture reads its expiry date automatically.
 function handleDocFile(input) {
   const car = carById(input.dataset.docfile), file = input.files && input.files[0], key = input.dataset.dk;
   if (!car || !file || (key !== 'docPhoto' && key !== 'fuelPhoto')) return;
   shrinkImage(file, data => {
-    car[key] = data;
-    msg('docMsg', 'حُفظت الصورة لـ ' + car.name, true);
-    commit();
-    if (key === 'docPhoto') readDocExpiry(car.id);
+    // If the upload fails, the picture is kept inside the record as before, so nothing is lost.
+    uploadCarPhoto(data, car.id + '-' + key).catch(() => data).then(url => {
+      car[key] = url;
+      msg('docMsg', 'حُفظت الصورة لـ ' + car.name, true);
+      commit();
+      if (key === 'docPhoto') readDocExpiry(car.id);
+    });
   }, () => msg('docMsg', 'تعذّر قراءة الصورة، جرّب صورة أخرى', false));
 }
 
@@ -281,9 +298,12 @@ function handlePhoto(input) {
       c.width = Math.max(1, Math.round(img.width * scale));
       c.height = Math.max(1, Math.round(img.height * scale));
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      car.photo = c.toDataURL("image/jpeg", 0.8);
-      msg('fleetMsg', 'حُفظت صورة ' + car.name, true);
-      commit();
+      const data = c.toDataURL("image/jpeg", 0.8);
+      uploadCarPhoto(data, car.id + '-photo').catch(() => data).then(url => {
+        car.photo = url;
+        msg('fleetMsg', 'حُفظت صورة ' + car.name, true);
+        commit();
+      });
     };
     img.onerror = () => msg('fleetMsg', 'تعذّر قراءة الصورة، جرّب صورة أخرى', false);
     img.src = reader.result;
