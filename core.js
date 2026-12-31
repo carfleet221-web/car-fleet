@@ -1,3 +1,4 @@
+let monthGateSnoozed = false;
 // Core helpers, state shape and calculations (no DOM rendering here).
 // When the owner opens another section, its id is kept on this device; the page then works on that section only.
 const OPEN_SECTION = (function () { try { return localStorage.getItem('fleet-open-section') || ''; } catch (e) { return ''; } })();

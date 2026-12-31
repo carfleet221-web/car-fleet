@@ -1816,4 +1816,4 @@ function exportCarReport() {
 }
 
 // 'فيما بعد': hides the month readings window until the page is reloaded.
-let monthGateSnoozed = false;
+// monthGateSnoozed is declared in core.js (it is read by views.js).
